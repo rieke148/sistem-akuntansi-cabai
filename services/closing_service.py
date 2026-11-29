@@ -304,8 +304,15 @@ def _hitung_jurnal_penutup(period_id: int, tanggal: str) -> list[dict]:
     id_laba_ditahan = _ambil_id_akun(KODE_LABA_DITAHAN)
 
     # Pisahkan akun pendapatan dan beban dari NS Disesuaikan
-    akun_pendapatan = df_ns[df_ns["kategori"] == "Pendapatan"].copy()
-    akun_beban = df_ns[df_ns["kategori"].isin(["Beban Produksi", "Beban Operasional"])].copy()
+    akun_pendapatan = df_ns[
+        (df_ns["kategori"] == "Pendapatan") |
+        df_ns["kode_akun"].str.startswith("4")
+    ].copy()
+    kategori_beban = {"Beban Produksi", "Beban Operasional", "HPP", "Beban Lainnya"}
+    akun_beban = df_ns[
+        df_ns["kategori"].isin(kategori_beban) |
+        df_ns["kode_akun"].str.startswith(("5", "6", "7", "8"))
+    ].copy()
 
     # Ambil mapping kode → akun_id
     dict_akun_id = _ambil_semua_akun_id()

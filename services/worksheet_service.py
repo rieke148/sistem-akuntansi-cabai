@@ -121,7 +121,7 @@ def buat_neraca_lajur(period_id: int) -> pd.DataFrame:
         # Kolom 7-8 dan 9-10: pisahkan berdasarkan kategori
         kategori = info["kategori"]
         lr_debit, lr_kredit, neraca_debit, neraca_kredit = _pisahkan_lr_neraca(
-            kategori, nsd_debit, nsd_kredit
+            kategori, nsd_debit, nsd_kredit, kode
         )
 
         baris_lajur.append({
@@ -356,20 +356,32 @@ def _pisahkan_lr_neraca(
     kategori: str,
     nsd_debit: int,
     nsd_kredit: int,
+    kode_akun: str = "",
 ) -> tuple[int, int, int, int]:
     """
     Memisahkan saldo NS Disesuaikan ke kolom Laba Rugi atau Neraca.
 
     Aturan:
-    - Pendapatan, Beban Produksi, Beban Operasional → masuk L/R
-    - Aset, Liabilitas, Ekuitas                     → masuk Neraca
+    - Pendapatan, HPP, Beban Produksi, Beban Operasional, Beban Lainnya → masuk L/R
+    - Aset, Liabilitas, Ekuitas                                         → masuk Neraca
+    - Fallback: kode akun 4xxx-8xxx                                     → masuk L/R
 
     Returns:
         (lr_debit, lr_kredit, neraca_debit, neraca_kredit)
     """
-    kategori_lr = {"Pendapatan", "Beban Produksi", "Beban Operasional"}
+    kategori_lr = {
+        "Pendapatan",
+        "HPP",
+        "Beban Produksi",
+        "Beban Operasional",
+        "Beban Lainnya",
+        "Pendapatan Lainnya",
+    }
 
-    if kategori in kategori_lr:
+    kode_str = str(kode_akun).strip()
+    is_lr = (kategori in kategori_lr) or (bool(kode_str) and kode_str.startswith(("4", "5", "6", "7", "8")))
+
+    if is_lr:
         # Masuk kolom Laba Rugi
         return nsd_debit, nsd_kredit, 0, 0
     else:
