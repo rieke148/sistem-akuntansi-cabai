@@ -159,16 +159,21 @@ def tampilkan() -> None:
     with kol_m1:
         jumlah_entry = df["entry_id"].nunique()
         with st.container(border=True):
-            st.metric("Total Entri Jurnal", f"{jumlah_entry:,}".replace(",", "."))
+            st.caption("Total Entri Jurnal")
+            st.markdown(f"**{jumlah_entry:,}**".replace(",", "."))
     with kol_m2:
         with st.container(border=True):
-            st.metric("Total Debit", format_rupiah(total_debit))
+            st.caption("Total Debit")
+            st.markdown(f"**{format_rupiah(total_debit)}**")
     with kol_m3:
         with st.container(border=True):
-            st.metric("Total Kredit", format_rupiah(total_kredit))
+            st.caption("Total Kredit")
+            st.markdown(f"**{format_rupiah(total_kredit)}**")
     with kol_m4:
         with st.container(border=True):
-            st.metric("Status", "✅ Seimbang" if seimbang else "❌ Tidak Seimbang")
+            st.caption("Status")
+            status_teks = ":green[**Seimbang**]" if seimbang else ":red[**Tidak Seimbang**]"
+            st.markdown(status_teks)
 
     # Tampilkan peringatan jika tidak seimbang
     if not seimbang:
@@ -223,9 +228,9 @@ def tampilkan() -> None:
     if punya_izin("journals.manage"):
         # ---- Hapus Jurnal ----
         divider_dengan_judul("Hapus Jurnal")
-        st.caption("⚠️ Hapus jurnal hanya bisa dilakukan jika periode masih **buka**.")
+        st.caption("Hapus jurnal hanya bisa dilakukan jika periode masih **buka**.")
     
-        with st.expander("🗑️ Hapus Jurnal", expanded=False):
+        with st.expander("Hapus Jurnal", expanded=False):
             # Buat dropdown daftar entri jurnal (unik per no_bukti)
             df_entri = df[["entry_id", "no_bukti", "keterangan", "tanggal"]].drop_duplicates("entry_id")
             opsi_hapus = [
@@ -238,10 +243,10 @@ def tampilkan() -> None:
                                          format_func=lambda i: opsi_hapus[i])
                 entry_id_hapus = int(df_entri.iloc[hapus_idx]["entry_id"])
     
-                if st.button("🗑️ Hapus Jurnal Ini", type="secondary"):
+                if st.button("Hapus Jurnal Ini", type="secondary"):
                     try:
                         hapus_jurnal(entry_id_hapus)
-                        st.success("✅ Jurnal berhasil dihapus.")
+                        st.success("Jurnal berhasil dihapus.")
                         st.cache_data.clear()
                         st.rerun()
                     except PermissionError as e:

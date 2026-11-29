@@ -43,7 +43,7 @@ from services.inventory_service import (
 # ================================================================
 
 def _label_periode(period_id: int) -> str:
-    """Helper: ambil label periode singkat (mis. 'OKT26') dari database."""
+    """Helper: ambil label periode singkat (misal 'OKT26') dari database."""
     koneksi = get_connection()
     row = koneksi.execute(
         "SELECT tahun, bulan FROM periods WHERE id = ?", (period_id,)
@@ -282,7 +282,7 @@ def catat_penjualan_tempo(
 
     Jurnal:
       Dr Piutang Usaha / Cr Penjualan
-      Dr HPP Penjualan / Cr Persediaan Cabai
+      Dr HPP / Cr Persediaan Cabai
     """
     if jumlah_kg <= 0 or harga_per_kg <= 0:
         raise ValueError("Jumlah dan harga jual harus lebih besar dari nol.")

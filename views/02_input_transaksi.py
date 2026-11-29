@@ -185,7 +185,7 @@ def _tampilkan_pratinjau(baris: list[dict], params: dict) -> bool:
         )
     else:
         render_alert(
-            label="Jurnal TIDAK Seimbang ❌",
+            label="Jurnal TIDAK Seimbang",
             description=f"Debit: {format_rupiah(total_debit)} ≠ Kredit: {format_rupiah(total_kredit)}",
             color="error", icon=True,
         )
@@ -194,10 +194,10 @@ def _tampilkan_pratinjau(baris: list[dict], params: dict) -> bool:
     # Tombol Simpan dan Batal
     kol_simpan, kol_batal, _ = st.columns([1, 1, 3])
     with kol_simpan:
-        if st.button("💾 Simpan Jurnal", type="primary", use_container_width=True):
+        if st.button("Simpan Jurnal", type="primary", use_container_width=True):
             return True
     with kol_batal:
-        if st.button("❌ Batal", use_container_width=True):
+        if st.button("Batal", use_container_width=True):
             _bersihkan_pratinjau()
             st.rerun()
 
@@ -210,7 +210,7 @@ def _tampilkan_pratinjau(baris: list[dict], params: dict) -> bool:
 
 def _form_penjualan_tunai(period_id: int):
     """Form input penjualan tunai cabai."""
-    st.subheader("🛒 Penjualan Tunai")
+    st.subheader("Penjualan Tunai")
 
     customers = _ambil_customers()
     nama_customers = [f"{c['nama']}" for c in customers]
@@ -320,7 +320,7 @@ def _form_penjualan_tunai(period_id: int):
                     komoditas=p["komoditas"], keterangan_tambahan=p["keterangan_tambahan"],
                     item_panen_id=p["item_panen_id"], hpp_estimasi=p["hpp_estimasi"],
                 )
-                st.success(f"✅ Penjualan tunai ke **{p['pelanggan']}** berhasil disimpan!")
+                st.success(f"Penjualan tunai ke **{p['pelanggan']}** berhasil disimpan!")
                 _bersihkan_pratinjau()
                 st.cache_data.clear()
                 st.rerun()
@@ -334,7 +334,7 @@ def _form_penjualan_tunai(period_id: int):
 
 def _form_penjualan_tempo(period_id: int):
     """Form input penjualan tempo / kredit."""
-    st.subheader("📋 Penjualan Tempo (Kredit)")
+    st.subheader("Penjualan Tempo (Kredit)")
 
     customers = _ambil_customers()
     items_panen = _ambil_items()
@@ -437,7 +437,7 @@ def _form_penjualan_tempo(period_id: int):
                     komoditas=p["komoditas"],
                     item_panen_id=p["item_panen_id"], hpp_estimasi=p["hpp_estimasi"],
                 )
-                st.success(f"✅ Penjualan tempo ke **{p['pelanggan_nama']}** berhasil disimpan!")
+                st.success(f"Penjualan tempo ke **{p['pelanggan_nama']}** berhasil disimpan!")
                 _bersihkan_pratinjau()
                 st.cache_data.clear()
                 st.rerun()
@@ -451,7 +451,7 @@ def _form_penjualan_tempo(period_id: int):
 
 def _form_terima_piutang(period_id: int):
     """Form penerimaan pelunasan piutang dari pelanggan."""
-    st.subheader("💰 Terima Pelunasan Piutang")
+    st.subheader("Terima Pelunasan Piutang")
 
     df_piutang = ts.ambil_piutang_terbuka()
     if df_piutang.empty:
@@ -513,7 +513,7 @@ def _form_terima_piutang(period_id: int):
                     akun_kas_id=p["akun_kas_id"], akun_piutang_id=p["akun_piutang_id"],
                     keterangan_tambahan=p.get("keterangan_tambahan", ""),
                 )
-                st.success("✅ Pelunasan piutang berhasil dicatat!")
+                st.success("Pelunasan piutang berhasil dicatat!")
                 _bersihkan_pratinjau()
                 st.cache_data.clear()
                 st.rerun()
@@ -527,7 +527,7 @@ def _form_terima_piutang(period_id: int):
 
 def _form_setoran_modal(period_id: int):
     """Form setoran modal dari pemilik."""
-    st.subheader("💼 Setoran Modal")
+    st.subheader("Setoran Modal")
 
     with st.form("form_setoran_modal"):
         tanggal = st.date_input("Tanggal", value="today")
@@ -567,7 +567,7 @@ def _form_setoran_modal(period_id: int):
                     jumlah=p["jumlah"], akun_kas_id=p["akun_kas_id"],
                     akun_modal_id=p["akun_modal_id"], keterangan=p["keterangan"],
                 )
-                st.success(f"✅ Setoran modal {format_rupiah(p['jumlah'])} berhasil dicatat!")
+                st.success(f"Setoran modal {format_rupiah(p['jumlah'])} berhasil dicatat!")
                 _bersihkan_pratinjau()
                 st.cache_data.clear()
                 st.rerun()
@@ -589,9 +589,9 @@ def _form_pembelian_tunai(period_id: int):
     kategori_pembelian = st.radio(
         "Kategori Pembelian *",
         [
-            "🌶️ Barang Dagang (Cabai)",
-            "📦 Perlengkapan (Bambu, Plastik Mulsa, Karung, Keranjang, dll)",
-            "🔧 Peralatan (Ember, Cangkul, Sabit, Tangki Semprot, dll)",
+            "Barang Dagang (Cabai)",
+            "Perlengkapan (Bambu, Plastik Mulsa, Karung, Keranjang, dll)",
+            "Peralatan (Ember, Cangkul, Sabit, Tangki Semprot, dll)",
         ],
         horizontal=True,
         key=f"kat_beli_tunai_{period_id}",
@@ -678,7 +678,7 @@ def _form_pembelian_tunai(period_id: int):
                         akun_persediaan_id=p["akun_persediaan_id"],
                         akun_kas_id=p["akun_kas_id"], keterangan=p["keterangan"],
                     )
-                    st.success("✅ Pembelian barang dagang tunai berhasil dicatat!")
+                    st.success("Pembelian barang dagang tunai berhasil dicatat!")
                     _bersihkan_pratinjau()
                     st.cache_data.clear()
                     st.rerun()
@@ -784,7 +784,7 @@ def _form_pembelian_tunai(period_id: int):
                         akun_kas_id=p["akun_kas_id"],
                         keterangan=p["keterangan"],
                     )
-                    st.success(f"✅ Pembelian perlengkapan **{p['nama_perlengkapan']}** tunai berhasil dicatat!")
+                    st.success(f"Pembelian perlengkapan **{p['nama_perlengkapan']}** tunai berhasil dicatat!")
                     _bersihkan_pratinjau()
                     st.cache_data.clear()
                     st.rerun()
@@ -893,7 +893,7 @@ def _form_pembelian_tunai(period_id: int):
                         akun_kas_id=p["akun_kas_id"],
                         keterangan=p["keterangan"],
                     )
-                    st.success(f"✅ Pembelian peralatan **{p['nama_peralatan']}** tunai berhasil dicatat!")
+                    st.success(f"Pembelian peralatan **{p['nama_peralatan']}** tunai berhasil dicatat!")
                     _bersihkan_pratinjau()
                     st.cache_data.clear()
                     st.rerun()
@@ -907,7 +907,7 @@ def _form_pembelian_tunai(period_id: int):
 
 def _form_pembelian_kredit(period_id: int):
     """Form pembelian barang dagang, perlengkapan, atau peralatan secara kredit (menambah utang usaha)."""
-    st.subheader("🏷️ Beli Kredit (Utang Dagang)")
+    st.subheader("Beli Kredit (Utang Dagang)")
 
     suppliers = _ambil_suppliers()
     items_panen = _ambil_items()
@@ -915,9 +915,9 @@ def _form_pembelian_kredit(period_id: int):
     kategori_pembelian = st.radio(
         "Kategori Pembelian *",
         [
-            "🌶️ Barang Dagang (Cabai)",
-            "📦 Perlengkapan (Bambu, Plastik Mulsa, Karung, Keranjang, dll)",
-            "🔧 Peralatan (Ember, Cangkul, Sabit, Tangki Semprot, dll)",
+            "Barang Dagang (Cabai)",
+            "Perlengkapan (Bambu, Plastik Mulsa, Karung, Keranjang, dll)",
+            "Peralatan (Ember, Cangkul, Sabit, Tangki Semprot, dll)",
         ],
         horizontal=True,
         key=f"kat_beli_kredit_{period_id}",
@@ -1003,7 +1003,7 @@ def _form_pembelian_kredit(period_id: int):
                         akun_persediaan_id=p["akun_persediaan_id"],
                         akun_utang_id=p["akun_utang_id"], keterangan=p["keterangan"],
                     )
-                    st.success("✅ Pembelian barang dagang kredit berhasil dicatat!")
+                    st.success("Pembelian barang dagang kredit berhasil dicatat!")
                     _bersihkan_pratinjau()
                     st.cache_data.clear()
                     st.rerun()
@@ -1056,7 +1056,7 @@ def _form_pembelian_kredit(period_id: int):
             keterangan = st.text_input("Keterangan", placeholder="(opsional)", key=f"ket_pk_{period_id}")
             total = int(qty * harga_satuan)
             st.caption(f"**Total: {format_rupiah(total)}** | Jatuh tempo standar 30 hari")
-            pratinjau_btn = st.form_submit_button("👁️ Pratinjau Jurnal", type="primary")
+            pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
 
         if pratinjau_btn:
             if not supplier_nama:
@@ -1112,7 +1112,7 @@ def _form_pembelian_kredit(period_id: int):
                         akun_utang_id=p["akun_utang_id"],
                         keterangan=p["keterangan"],
                     )
-                    st.success(f"✅ Pembelian kredit perlengkapan **{p['nama_perlengkapan']}** berhasil dicatat!")
+                    st.success(f"Pembelian kredit perlengkapan **{p['nama_perlengkapan']}** berhasil dicatat!")
                     _bersihkan_pratinjau()
                     st.cache_data.clear()
                     st.rerun()
@@ -1224,7 +1224,7 @@ def _form_pembelian_kredit(period_id: int):
                         akun_utang_id=p["akun_utang_id"],
                         keterangan=p["keterangan"],
                     )
-                    st.success(f"✅ Pembelian kredit peralatan **{p['nama_peralatan']}** berhasil dicatat!")
+                    st.success(f"Pembelian kredit peralatan **{p['nama_peralatan']}** berhasil dicatat!")
                     _bersihkan_pratinjau()
                     st.cache_data.clear()
                     st.rerun()
@@ -1238,7 +1238,7 @@ def _form_pembelian_kredit(period_id: int):
 
 def _form_catat_panen(period_id: int):
     """Form pencatatan hasil panen masuk persediaan."""
-    st.subheader("🌶️ Catat Hasil Panen")
+    st.subheader("Catat Hasil Panen")
 
     items_panen = _ambil_items()
     blok_list = _ambil_blok_lahan()
@@ -1343,7 +1343,7 @@ def _form_catat_panen(period_id: int):
                     akun_hpp_panen_id=p["akun_hpp_panen_id"],
                     blok_nama=p["blok_nama"], keterangan=p["keterangan"],
                 )
-                st.success(f"✅ Panen {p['jumlah_kg']} kg berhasil dicatat!")
+                st.success(f"Panen {p['jumlah_kg']} kg berhasil dicatat!")
                 _bersihkan_pratinjau()
                 st.cache_data.clear()
                 st.rerun()
@@ -1430,7 +1430,7 @@ def _form_biaya_operasional(period_id: int):
                     akun_beban_id=p["akun_beban_id"], akun_kas_id=p["akun_kas_id"],
                     keterangan=p["keterangan"],
                 )
-                st.success(f"✅ Biaya {p['jenis_biaya']} {format_rupiah(p['jumlah'])} berhasil dicatat!")
+                st.success(f"Biaya {p['jenis_biaya']} {format_rupiah(p['jumlah'])} berhasil dicatat!")
                 _bersihkan_pratinjau()
                 st.cache_data.clear()
                 st.rerun()
@@ -1444,7 +1444,7 @@ def _form_biaya_operasional(period_id: int):
 
 def _form_pembelian_aset(period_id: int):
     """Form pembelian perlengkapan & aset secara tunai."""
-    st.subheader("🏗️ Pembelian Perlengkapan & Aset")
+    st.subheader("Pembelian Perlengkapan & Aset")
 
     # Akun perlengkapan & aset tetap COA baru: 1130 (Perlengkapan) dan 12xx (Aset Tetap)
     # Tidak termasuk akun kontra/akumulasi
@@ -1515,7 +1515,7 @@ def _form_pembelian_aset(period_id: int):
                     akun_aset_id=p["akun_aset_id"], akun_kas_id=p["akun_kas_id"],
                     keterangan=p["keterangan"],
                 )
-                st.success(f"✅ Pembelian aset **{p['nama_aset']}** berhasil dicatat!")
+                st.success(f"Pembelian aset **{p['nama_aset']}** berhasil dicatat!")
                 _bersihkan_pratinjau()
                 st.cache_data.clear()
                 st.rerun()
@@ -1536,7 +1536,7 @@ def tampilkan() -> None:
     kol_periode, _ = st.columns([2, 2])
     with kol_periode:
         period_id = selector_periode(
-            label="📅 Periode Transaksi Aktif",
+            label="Periode Transaksi Aktif",
             key="input_transaksi_periode",
             hanya_buka=True,
             tampilkan_kalender=punya_izin("master_data.settings.manage"),
@@ -1577,21 +1577,21 @@ def tampilkan() -> None:
 
     # Tampilkan form sesuai kelompok
     if kelompok == "Penjualan":
-        tab1, tab2 = st.tabs(["💵 Penjualan Tunai", "📋 Penjualan Tempo"])
+        tab1, tab2 = st.tabs(["Penjualan Tunai", "Penjualan Tempo"])
         with tab1:
             _form_penjualan_tunai(period_id)
         with tab2:
             _form_penjualan_tempo(period_id)
 
     elif kelompok == "Pembelian":
-        tab1, tab2 = st.tabs(["🛒 Pembelian Tunai", "🏷️ Pembelian Kredit"])
+        tab1, tab2 = st.tabs(["Pembelian Tunai", "Pembelian Kredit"])
         with tab1:
             _form_pembelian_tunai(period_id)
         with tab2:
             _form_pembelian_kredit(period_id)
 
     elif kelompok == "Kas":
-        tab1, tab2 = st.tabs(["💰 Terima Pelunasan Piutang", "💼 Setoran Modal"])
+        tab1, tab2 = st.tabs(["Terima Pelunasan Piutang", "Setoran Modal"])
         with tab1:
             _form_terima_piutang(period_id)
         with tab2:
@@ -1601,7 +1601,7 @@ def tampilkan() -> None:
         _form_catat_panen(period_id)
 
     elif kelompok == "Lainnya":
-        tab1, tab2 = st.tabs(["⚡ Biaya Operasional", "🏗️ Pembelian Aset"])
+        tab1, tab2 = st.tabs(["Biaya Operasional", "Pembelian Aset"])
         with tab1:
             _form_biaya_operasional(period_id)
         with tab2:

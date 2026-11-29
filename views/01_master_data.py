@@ -102,16 +102,16 @@ def _tab_bagan_akun() -> None:
 
     # --- Form Tambah ---
     with kol1:
-        with st.expander("➕ Tambah Akun Baru"):
+        with st.expander("Tambah Akun Baru"):
             _form_tambah_akun()
 
     # --- Form Edit ---
     with kol2:
-        with st.expander("✏️ Edit Akun"):
+        with st.expander("Edit Akun"):
             _form_edit_akun(df)
 
     # --- Hapus permanen ---
-    with st.expander("🗑️ Hapus Akun"):
+    with st.expander("Hapus Akun"):
         st.warning(
             "Akun hanya dapat dihapus permanen jika belum digunakan pada jurnal, "
             "saldo awal, item persediaan, atau aset tetap. Akun yang sudah "
@@ -144,7 +144,7 @@ def _tab_bagan_akun() -> None:
             )
 
             if st.button(
-                "🗑️ Hapus Akun Permanen",
+                "Hapus Akun Permanen",
                 type="secondary",
                 use_container_width=True,
                 disabled=not konfirmasi_hapus,
@@ -176,7 +176,7 @@ def _form_tambah_akun() -> None:
         saldo_normal = st.selectbox("Saldo Normal *", svc.SALDO_NORMAL)
         is_kontra = st.checkbox("Akun Kontra?", help="Centang untuk akun seperti Akumulasi Penyusutan")
 
-        if st.form_submit_button("💾 Simpan Akun", use_container_width=True):
+        if st.form_submit_button("Simpan Akun", use_container_width=True):
             try:
                 svc.tambah_akun(kode, nama, kategori, saldo_normal, is_kontra)
                 st.success(f"Akun '{kode} - {nama}' berhasil ditambahkan!")
@@ -207,7 +207,7 @@ def _form_edit_akun(df: pd.DataFrame) -> None:
         kontra_baru = st.checkbox("Akun Kontra?", value=bool(baris["is_kontra"]))
         aktif_baru = st.checkbox("Aktif?", value=bool(baris["aktif"]))
 
-        if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+        if st.form_submit_button("Simpan Perubahan", use_container_width=True):
             try:
                 svc.ubah_akun(akun_id, nama_baru, kat_baru, saldo_baru, kontra_baru, aktif_baru)
                 st.success("Akun berhasil diperbarui!")
@@ -233,10 +233,10 @@ def _tab_pelanggan() -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        with st.expander("➕ Tambah Pelanggan"):
+        with st.expander("Tambah Pelanggan"):
             _form_tambah_pelanggan()
     with kol2:
-        with st.expander("✏️ Edit Pelanggan"):
+        with st.expander("Edit Pelanggan"):
             _form_edit_pelanggan(df)
 
 
@@ -246,7 +246,7 @@ def _form_tambah_pelanggan() -> None:
         tipe = st.selectbox("Tipe", svc.TIPE_PELANGGAN)
         telepon = st.text_input("Telepon")
         alamat = st.text_area("Alamat", height=80)
-        if st.form_submit_button("💾 Simpan", use_container_width=True):
+        if st.form_submit_button("Simpan", use_container_width=True):
             try:
                 svc.tambah_pelanggan(nama, tipe, telepon, alamat)
                 st.success(f"Pelanggan '{nama}' berhasil ditambahkan!")
@@ -268,7 +268,7 @@ def _form_edit_pelanggan(df: pd.DataFrame) -> None:
         telp_b = st.text_input("Telepon", value=baris["telepon"] or "")
         adr_b = st.text_area("Alamat", value=baris["alamat"] or "", height=80)
         aktif_b = st.checkbox("Aktif?", value=bool(baris["aktif"]))
-        if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+        if st.form_submit_button("Simpan Perubahan", use_container_width=True):
             try:
                 svc.ubah_pelanggan(baris["id"], nama_b, tipe_b, telp_b, adr_b, aktif_b)
                 st.success("Data pelanggan berhasil diperbarui!")
@@ -293,12 +293,12 @@ def _tab_supplier() -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        with st.expander("➕ Tambah Supplier"):
+        with st.expander("Tambah Supplier"):
             with st.form("form_tambah_supplier", clear_on_submit=True):
                 nama = st.text_input("Nama Supplier *")
                 telepon = st.text_input("Telepon")
                 alamat = st.text_area("Alamat", height=80)
-                if st.form_submit_button("💾 Simpan", use_container_width=True):
+                if st.form_submit_button("Simpan", use_container_width=True):
                     try:
                         svc.tambah_supplier(nama, telepon, alamat)
                         st.success(f"Supplier '{nama}' berhasil ditambahkan!")
@@ -307,7 +307,7 @@ def _tab_supplier() -> None:
                         st.error(f"Gagal: {e}")
 
     with kol2:
-        with st.expander("✏️ Edit Supplier"):
+        with st.expander("Edit Supplier"):
             pilihan = {r["nama"]: r["id"] for _, r in df.iterrows()}
             dipilih = st.selectbox("Pilih Supplier", list(pilihan.keys()), key="edit_sup_sel")
             if dipilih:
@@ -317,7 +317,7 @@ def _tab_supplier() -> None:
                     telp_b = st.text_input("Telepon", value=baris["telepon"] or "")
                     adr_b = st.text_area("Alamat", value=baris["alamat"] or "", height=80)
                     aktif_b = st.checkbox("Aktif?", value=bool(baris["aktif"]))
-                    if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+                    if st.form_submit_button("Simpan Perubahan", use_container_width=True):
                         try:
                             svc.ubah_supplier(baris["id"], nama_b, telp_b, adr_b, aktif_b)
                             st.success("Data supplier berhasil diperbarui!")
@@ -350,7 +350,7 @@ def _tab_item() -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        with st.expander("➕ Tambah Barang Dagang Cabai"):
+        with st.expander("Tambah Barang Dagang Cabai"):
             st.info(
                 "Gunakan form ini untuk menambahkan jenis cabai baru. Contoh: "
                 "**CAB-002 — Cabai Ijo — kg**. Akun persediaan 1140 akan dipasang otomatis."
@@ -367,7 +367,7 @@ def _tab_item() -> None:
                     "Setelah didaftarkan, isi stok awalnya melalui Master Data → Saldo Awal → "
                     "Saldo Awal Persediaan per Item, atau tambahkan stok lewat transaksi pembelian/panen."
                 )
-                if st.form_submit_button("💾 Simpan Barang Dagang", use_container_width=True):
+                if st.form_submit_button("Simpan Barang Dagang", use_container_width=True):
                     try:
                         item_id_baru = svc.tambah_item(
                             kode, nama, "kg", svc.TIPE_ITEM[0], "cabai", None
@@ -382,7 +382,7 @@ def _tab_item() -> None:
                         st.error(f"Gagal menambahkan barang: {e}")
 
     with kol2:
-        with st.expander("✏️ Edit Item"):
+        with st.expander("Edit Item"):
             df_edit = df[df["tipe"] == "hasil_panen"]
             if df_edit.empty:
                 st.info("Belum ada item barang dagang cabai yang dapat diedit.")
@@ -403,7 +403,7 @@ def _tab_item() -> None:
                         )
                         st.caption("Akun otomatis: 1140 — Persediaan Barang Dagang.")
                         aktif_b = st.checkbox("Aktif?", value=bool(baris["aktif"]))
-                        if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+                        if st.form_submit_button("Simpan Perubahan", use_container_width=True):
                             try:
                                 svc.ubah_item(baris["id"], nama_b, sat_b, tipe_b, "cabai", None, aktif_b)
                                 st.cache_data.clear()
@@ -413,7 +413,7 @@ def _tab_item() -> None:
                                 st.error(f"Gagal: {e}")
 
     # --- Hapus permanen ---
-    with st.expander("🗑️ Hapus Item"):
+    with st.expander("Hapus Item"):
         st.warning(
             "Penghapusan permanen hanya tersedia untuk item yang belum pernah "
             "memiliki pergerakan stok. Item yang sudah memiliki histori harus "
@@ -445,7 +445,7 @@ def _tab_item() -> None:
             )
 
             if st.button(
-                "🗑️ Hapus Item Permanen",
+                "Hapus Item Permanen",
                 type="secondary",
                 use_container_width=True,
                 disabled=not konfirmasi_hapus,
@@ -488,7 +488,7 @@ def _tab_pekerja() -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        with st.expander("➕ Tambah Pekerja"):
+        with st.expander("Tambah Pekerja"):
             with st.form("form_tambah_pekerja", clear_on_submit=True):
                 nama = st.text_input("Nama Pekerja *")
                 tipe = st.selectbox("Tipe Pekerja", svc.TIPE_PEKERJA,
@@ -497,7 +497,7 @@ def _tab_pekerja() -> None:
                 upah_default = upah_tetap if tipe == "tetap" else upah_tambahan
                 upah = st.number_input("Upah Harian (Rp) *", min_value=1,
                                        value=upah_default, step=5000)
-                if st.form_submit_button("💾 Simpan", use_container_width=True):
+                if st.form_submit_button("Simpan", use_container_width=True):
                     try:
                         svc.tambah_pekerja(nama, tipe, upah, "cabai")
                         st.success(f"Pekerja '{nama}' berhasil ditambahkan!")
@@ -506,7 +506,7 @@ def _tab_pekerja() -> None:
                         st.error(f"Gagal: {e}")
 
     with kol2:
-        with st.expander("✏️ Edit Pekerja"):
+        with st.expander("Edit Pekerja"):
             pilihan = {r["nama"]: r["id"] for _, r in df.iterrows()}
             dipilih = st.selectbox("Pilih Pekerja", list(pilihan.keys()), key="edit_pek_sel")
             if dipilih:
@@ -518,7 +518,7 @@ def _tab_pekerja() -> None:
                     upah_b = st.number_input("Upah Harian (Rp) *",
                                              min_value=1, value=int(baris["upah_harian"]), step=5000)
                     aktif_b = st.checkbox("Aktif?", value=bool(baris["aktif"]))
-                    if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+                    if st.form_submit_button("Simpan Perubahan", use_container_width=True):
                         try:
                             svc.ubah_pekerja(baris["id"], nama_b, tipe_b, upah_b, "cabai", aktif_b)
                             st.success("Data pekerja berhasil diperbarui!")
@@ -539,7 +539,7 @@ def _tab_aset_tetap() -> None:
     divider_dengan_judul("Aset Tetap", "building")
 
     st.warning(
-        "⚠️ Verifikasi jumlah unit dan tanggal perolehan dengan data asli "
+        "Verifikasi jumlah unit dan tanggal perolehan dengan data asli "
         "sebelum menghitung penyusutan!"
     )
 
@@ -561,7 +561,7 @@ def _tab_aset_tetap() -> None:
         st.dataframe(df_tampil, use_container_width=True, hide_index=True)
 
     # Preview penyusutan semua aset
-    with st.expander("📊 Preview Penyusutan Semua Aset"):
+    with st.expander("Preview Penyusutan Semua Aset"):
         _preview_penyusutan_semua(df)
 
     # Ambil akun untuk dropdown
@@ -582,10 +582,10 @@ def _tab_aset_tetap() -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        with st.expander("➕ Tambah Aset Tetap"):
+        with st.expander("Tambah Aset Tetap"):
             _form_tambah_aset(opsi_aset_akun, opsi_akum_akun)
     with kol2:
-        with st.expander("✏️ Edit Aset Tetap"):
+        with st.expander("Edit Aset Tetap"):
             _form_edit_aset(df, opsi_aset_akun, opsi_akum_akun)
 
 
@@ -654,7 +654,7 @@ def _form_tambah_aset(opsi_aset_akun: dict, opsi_akum_akun: dict) -> None:
                 f"Per Tahun = {format_rupiah(preview['penyusutan_per_tahun'])}"
             )
 
-        if st.form_submit_button("💾 Simpan Aset", use_container_width=True):
+        if st.form_submit_button("Simpan Aset", use_container_width=True):
             try:
                 svc.tambah_aset_tetap(
                     kode_aset=kode,
@@ -719,7 +719,7 @@ def _form_edit_aset(df: pd.DataFrame, opsi_aset_akun: dict, opsi_akum_akun: dict
         ktr_b = st.text_input("Keterangan", value=baris["keterangan"] or "")
         aktif_b = st.checkbox("Aktif?", value=bool(baris["aktif"]))
 
-        if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+        if st.form_submit_button("Simpan Perubahan", use_container_width=True):
             try:
                 svc.ubah_aset_tetap(
                     asset_id=baris["id"],
@@ -758,7 +758,7 @@ def _tab_blok_lahan() -> None:
 
     kol1, kol2 = st.columns(2)
     with kol1:
-        with st.expander("➕ Tambah Blok Lahan"):
+        with st.expander("Tambah Blok Lahan"):
             with st.form("form_tambah_blok", clear_on_submit=True):
                 kode = st.text_input("Kode Blok *", placeholder="Contoh: F",
                                      help="Satu huruf kapital. Blok A-E sudah ada.")
@@ -767,7 +767,7 @@ def _tab_blok_lahan() -> None:
                 luas = st.number_input("Luas (m²)", min_value=0.0, value=494.0, step=10.0)
                 jarak = st.number_input("Jarak Tanam (cm)", min_value=10.0, value=100.0, step=5.0)
                 ket = st.text_input("Keterangan", placeholder="Opsional")
-                if st.form_submit_button("💾 Simpan", use_container_width=True):
+                if st.form_submit_button("Simpan", use_container_width=True):
                     try:
                         svc.tambah_blok(kode, pohon, str(tgl), "cabai", luas, jarak, ket)
                         st.success(f"Blok '{kode.upper()}' berhasil ditambahkan!")
@@ -776,7 +776,7 @@ def _tab_blok_lahan() -> None:
                         st.error(f"Gagal: {e}")
 
     with kol2:
-        with st.expander("✏️ Edit Blok Lahan"):
+        with st.expander("Edit Blok Lahan"):
             pilihan = {r["kode_blok"]: r["id"] for _, r in df.iterrows()}
             dipilih = st.selectbox("Pilih Blok", list(pilihan.keys()), key="edit_blok_sel")
             if dipilih:
@@ -794,7 +794,7 @@ def _tab_blok_lahan() -> None:
                                               value=float(baris["jarak_tanam_cm"] or 100))
                     ket_b = st.text_input("Keterangan", value=baris["keterangan"] or "")
                     aktif_b = st.checkbox("Aktif?", value=bool(baris["aktif"]))
-                    if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+                    if st.form_submit_button("Simpan Perubahan", use_container_width=True):
                         try:
                             svc.ubah_blok(baris["id"], pohon_b, str(tgl_b),
                                           luas_b, jarak_b, ket_b, aktif_b)
@@ -817,7 +817,7 @@ def _tab_saldo_awal() -> None:
 
     # Pilih periode
     period_id = selector_periode(
-        label="📅 Pilih Periode Saldo Awal",
+        label="Pilih Periode Saldo Awal",
         key="master_saldo_awal_periode",
         hanya_buka=False,
         tampilkan_kalender=True,
@@ -854,25 +854,25 @@ def _tab_saldo_awal() -> None:
             )
 
     st.warning(
-        "⚠️ Semua angka saldo awal bertanda 'CONTOH' harus diganti dengan data asli!"
+        "Semua angka saldo awal bertanda 'CONTOH' harus diganti dengan data asli!"
     )
 
     # Saldo awal persediaan harus dicatat per item agar kuantitas dan nilainya sinkron.
-    with st.expander("📦 Saldo Awal Persediaan per Item"):
+    with st.expander("Saldo Awal Persediaan per Item"):
         _form_saldo_awal_persediaan(period_id)
 
     # Saldo awal akun selain persediaan tetap dikelola di form ini.
-    with st.expander("➕ Tambah / Ubah Saldo Awal Akun"):
+    with st.expander("Tambah / Ubah Saldo Awal Akun"):
         _form_input_saldo_awal(period_id)
 
     # Form hapus saldo awal
     if not df.empty:
-        with st.expander("🗑️ Hapus Saldo Awal Akun"):
+        with st.expander("Hapus Saldo Awal Akun"):
             pilihan_hapus = {f"{r['kode_akun']} - {r['nama_akun']}": r["id"]
                              for _, r in df.iterrows()}
             akun_hapus = st.selectbox("Pilih akun yang akan dihapus saldo awalnya",
                                       list(pilihan_hapus.keys()), key="hapus_saldo_sel")
-            if st.button("🗑️ Hapus Saldo Awal Akun Ini", type="secondary"):
+            if st.button("Hapus Saldo Awal Akun Ini", type="secondary"):
                 try:
                     svc.hapus_saldo_awal(pilihan_hapus[akun_hapus])
                     st.success(f"Saldo awal akun '{akun_hapus}' berhasil dihapus!")
@@ -917,7 +917,7 @@ def _form_saldo_awal_persediaan(period_id: int) -> None:
                 "Harga Pokok per Satuan (Rp)", min_value=0, step=1000, value=0
             )
         st.caption("Nilai awal persediaan dihitung dari kuantitas × harga pokok per satuan.")
-        simpan = st.form_submit_button("💾 Simpan Saldo Awal Persediaan", use_container_width=True)
+        simpan = st.form_submit_button("Simpan Saldo Awal Persediaan", use_container_width=True)
 
     if simpan:
         item = items[item_idx]
@@ -971,7 +971,7 @@ def _form_input_saldo_awal(period_id: int) -> None:
         catatan = st.text_input("Catatan", value="",
                                 placeholder="Contoh: Saldo per 1 Oktober 2026")
 
-        if st.form_submit_button("💾 Simpan Saldo Awal", use_container_width=True):
+        if st.form_submit_button("Simpan Saldo Awal", use_container_width=True):
             try:
                 svc.simpan_saldo_awal(period_id, akun_row["id"],
                                       saldo_d, saldo_k, catatan)
@@ -991,12 +991,12 @@ def _tab_periode() -> None:
 
     df = svc.ambil_semua_periode()
     df_tampil = df[["nama_bulan", "tahun", "bulan", "status"]].copy()
-    df_tampil["status"] = df_tampil["status"].map({"buka": "🔓 Buka", "tutup": "🔒 Tutup"})
+    df_tampil["status"] = df_tampil["status"].map({"buka": "Buka", "tutup": "Tutup"})
     df_tampil.columns = ["Periode", "Tahun", "Bulan", "Status"]
     with st.container(border=True):
         st.dataframe(df_tampil, use_container_width=True, hide_index=True)
 
-    with st.expander("➕ Tambah Periode Baru"):
+    with st.expander("Tambah Periode Baru"):
         with st.form("form_tambah_periode", clear_on_submit=True):
             kol1, kol2 = st.columns(2)
             with kol1:
@@ -1004,7 +1004,7 @@ def _tab_periode() -> None:
             with kol2:
                 bulan = st.number_input("Bulan (1–12) *", min_value=1, max_value=12, value=11)
             st.caption(f"Periode yang akan ditambahkan: **{nama_bulan_tahun(bulan, tahun)}**")
-            if st.form_submit_button("➕ Tambah Periode", use_container_width=True):
+            if st.form_submit_button("Tambah Periode", use_container_width=True):
                 try:
                     svc.tambah_periode(tahun, bulan)
                     st.success(f"Periode {nama_bulan_tahun(bulan, tahun)} berhasil ditambahkan!")
@@ -1037,7 +1037,7 @@ def _tab_parameter() -> None:
         st.dataframe(df_tampil, use_container_width=True, hide_index=True)
 
     # Form edit parameter (satu per satu)
-    with st.expander("✏️ Ubah Nilai Parameter"):
+    with st.expander("Ubah Nilai Parameter"):
         pilihan_param = {r["kunci"]: {"id": r["id"], "nilai": r["nilai"], "satuan": r["satuan"]}
                          for _, r in df.iterrows()}
         param_dipilih = st.selectbox(
@@ -1056,7 +1056,7 @@ def _tab_parameter() -> None:
                     value=info_param["nilai"],
                     help="Masukkan angka tanpa titik atau koma. Contoh: 90000"
                 )
-                if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+                if st.form_submit_button("Simpan Perubahan", use_container_width=True):
                     try:
                         svc.ubah_parameter(info_param["id"], nilai_baru)
                         st.success(
@@ -1068,7 +1068,7 @@ def _tab_parameter() -> None:
                         st.error(f"Gagal: {e}")
 
     # Info referensi parameter
-    with st.expander("ℹ️ Panduan Parameter"):
+    with st.expander("ℹPanduan Parameter"):
         st.markdown("""
         | Parameter | Dipakai Di | Catatan |
         |-----------|-----------|---------|

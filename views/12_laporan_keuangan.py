@@ -512,7 +512,7 @@ def _unduh_neraca_saldo_excel(period_id: int, label_periode: str) -> None:
             kolom_rupiah=["Debit", "Kredit"],
         )
     st.download_button(
-        label="📥 Download Excel",
+        label="Download Excel",
         data=excel_bytes,
         file_name=f"neraca_saldo_{label_periode.replace(' ', '_')}.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -533,7 +533,7 @@ def _unduh_neraca_saldo_pdf(period_id: int, label_periode: str) -> None:
             lebar_kolom=[20, 70, 30, 35, 35],
         )
     st.download_button(
-        label="📥 Download PDF",
+        label="Download PDF",
         data=pdf_bytes,
         file_name=f"neraca_saldo_{label_periode.replace(' ', '_')}.pdf",
         mime="application/pdf",
@@ -560,7 +560,7 @@ def tampilkan() -> None:
     kol_p, _ = st.columns([2, 2])
     with kol_p:
         period_id = selector_periode(
-            label="📅 Pilih Periode Laporan Keuangan",
+            label="Pilih Periode Laporan Keuangan",
             key="laporan_keuangan_periode",
             hanya_buka=False,
             tampilkan_kalender=True,
@@ -573,14 +573,14 @@ def tampilkan() -> None:
     pilihan = f"{info_p['nama_bulan']} ({info_p['status'].title()})" if info_p else f"Periode {period_id}"
 
     # Tombol export laporan keuangan periode ini
-    with st.expander("⬇️ Export Laporan Keuangan ke Excel / PDF", expanded=False):
-        st.markdown("**📦 Paket Lengkap Laporan Keuangan (Multi-Sheet Excel)**")
+    with st.expander("Export Laporan Keuangan ke Excel / PDF", expanded=False):
+        st.markdown("**Paket Lengkap Laporan Keuangan (Multi-Sheet Excel)**")
         st.caption("Berisi: Laba Rugi, Perubahan Ekuitas, Neraca, Arus Kas, dan Neraca Saldo.")
         try:
             dict_laporan = _ambil_laporan_lengkap_dict(period_id)
             excel_semua = export_laporan_keuangan_ke_excel(dict_laporan)
             st.download_button(
-                label=f"📥 Download Semua Laporan Keuangan — {pilihan} (.xlsx)",
+                label=f"Download Semua Laporan Keuangan — {pilihan} (.xlsx)",
                 data=excel_semua,
                 file_name=f"laporan_keuangan_lengkap_{pilihan.replace(' ', '_')}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -591,7 +591,7 @@ def tampilkan() -> None:
             st.error(f"Gagal menyiapkan paket Excel: {e}")
 
         st.markdown("---")
-        st.markdown("**📄 Export Neraca Saldo**")
+        st.markdown("**Export Neraca Saldo**")
         kol_e1, kol_e2 = st.columns(2)
         with kol_e1:
             try:
@@ -604,7 +604,7 @@ def tampilkan() -> None:
                         kolom_rupiah=["Debit", "Kredit"],
                     )
                     st.download_button(
-                        label="📊 Download Neraca Saldo (Excel)",
+                        label="Download Neraca Saldo (Excel)",
                         data=excel_bytes,
                         file_name=f"neraca_saldo_{pilihan.replace(' ', '_')}.xlsx",
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -626,7 +626,7 @@ def tampilkan() -> None:
                         lebar_kolom=[20, 70, 30, 35, 35],
                     )
                     st.download_button(
-                        label="📄 Download Neraca Saldo (PDF)",
+                        label="Download Neraca Saldo (PDF)",
                         data=pdf_bytes,
                         file_name=f"neraca_saldo_{pilihan.replace(' ', '_')}.pdf",
                         mime="application/pdf",
