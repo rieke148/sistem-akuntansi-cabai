@@ -29,14 +29,14 @@ from utils.formatting import format_rupiah, format_tanggal
 
 def _tampilkan_tab_piutang() -> None:
     """Tab BB Pembantu Piutang: ringkasan per pelanggan + detail per faktur."""
-    st.subheader("🧾 Buku Besar Pembantu Piutang")
+    st.subheader("Buku Besar Pembantu Piutang")
     st.caption("Rincian saldo piutang usaha per pelanggan (aging analysis).")
 
     # Ringkasan per pelanggan
     df_ringkasan = ambil_ringkasan_piutang_per_pelanggan()
 
     if df_ringkasan.empty:
-        st.info("✅ Tidak ada piutang yang belum lunas.")
+        st.info("Tidak ada piutang yang belum lunas.")
         return
 
     # Tampilkan total keseluruhan
@@ -46,14 +46,14 @@ def _tampilkan_tab_piutang() -> None:
     kol_m1, kol_m2, kol_m3 = st.columns(3)
     with kol_m1:
         with st.container(border=True):
-            st.metric("💰 Total Piutang Beredar", format_rupiah(total_semua))
+            st.metric("Total Piutang Beredar", format_rupiah(total_semua))
     with kol_m2:
         with st.container(border=True):
-            st.metric("👥 Jumlah Pelanggan", len(df_ringkasan))
+            st.metric("Jumlah Pelanggan", len(df_ringkasan))
     with kol_m3:
         with st.container(border=True):
             st.metric(
-                "⚠️ Faktur Jatuh Tempo",
+                "Faktur Jatuh Tempo",
                 str(total_faktur_jatuh_tempo),
                 delta=f"-{total_faktur_jatuh_tempo} perlu ditagih" if total_faktur_jatuh_tempo > 0 else None,
                 delta_color="inverse"
@@ -64,7 +64,7 @@ def _tampilkan_tab_piutang() -> None:
     # Peringatan jika ada yang jatuh tempo
     if total_faktur_jatuh_tempo > 0:
         st.warning(
-            f"⚠️ Terdapat **{total_faktur_jatuh_tempo} faktur** yang sudah melewati jatuh tempo! "
+            f"Terdapat **{total_faktur_jatuh_tempo} faktur** yang sudah melewati jatuh tempo! "
             "Segera lakukan penagihan."
         )
 
@@ -78,7 +78,7 @@ def _tampilkan_tab_piutang() -> None:
         jatuh_tempo_count = int(baris_ringkasan["faktur_jatuh_tempo"])
 
         # Label expander dengan status
-        label_jt = f" ⚠️ {jatuh_tempo_count} jatuh tempo" if jatuh_tempo_count > 0 else ""
+        label_jt = f"{jatuh_tempo_count} jatuh tempo" if jatuh_tempo_count > 0 else ""
         label_expander = (
             f"**{pelanggan_nama}** — {format_rupiah(total_piutang)} "
             f"({jumlah_faktur} faktur aktif){label_jt}"
@@ -133,7 +133,7 @@ def _tampilkan_tab_piutang() -> None:
 
 def _tampilkan_tab_utang() -> None:
     """Tab BB Pembantu Utang Usaha: ringkasan dari jurnal pembelian kredit."""
-    st.subheader("📋 Buku Besar Pembantu Utang Usaha")
+    st.subheader("Buku Besar Pembantu Utang Usaha")
     st.caption(
         "Ringkasan utang usaha dari jurnal pembelian kredit (akun 2110). "
         "Utang timbul saat pembelian tidak langsung dibayar tunai."
@@ -143,7 +143,7 @@ def _tampilkan_tab_utang() -> None:
 
     if df.empty:
         st.info(
-            "✅ Tidak ada data utang usaha yang tercatat dari transaksi kredit.\n\n"
+            "Tidak ada data utang usaha yang tercatat dari transaksi kredit.\n\n"
             "**Catatan:** Berdasarkan observasi operasional PT Sari Subur Langgeng Jaya, "
             "sebagian besar pembelian dilakukan secara **tunai** (cash), sehingga tidak "
             "menimbulkan utang usaha. Data akan muncul jika ada transaksi pembelian kredit."
@@ -155,10 +155,10 @@ def _tampilkan_tab_utang() -> None:
     kol_m1, kol_m2 = st.columns(2)
     with kol_m1:
         with st.container(border=True):
-            st.metric("💳 Total Utang Usaha", format_rupiah(total_utang))
+            st.metric("Total Utang Usaha", format_rupiah(total_utang))
     with kol_m2:
         with st.container(border=True):
-            st.metric("🏭 Jumlah Supplier", len(df))
+            st.metric("Jumlah Supplier", len(df))
 
     st.divider()
 
@@ -176,7 +176,7 @@ def _tampilkan_tab_utang() -> None:
         st.dataframe(df_tampil, use_container_width=True, hide_index=True)
 
     st.info(
-        "⚠️ **Catatan:** Data ini menampilkan total kredit ke akun Utang Usaha (2110) "
+        "**Catatan:** Data ini menampilkan total kredit ke akun Utang Usaha (2110) "
         "dari seluruh jurnal. Belum memperhitungkan pembayaran utang yang sudah dilakukan. "
         "Implementasi penuh pada Fase 5 (Neraca Saldo)."
     )
@@ -196,8 +196,8 @@ def tampilkan() -> None:
 
     # 2 Tab BB Pembantu
     tab_piutang, tab_utang = st.tabs([
-        "🧾 Piutang Usaha",
-        "📋 Utang Usaha",
+        "Piutang Usaha",
+        "Utang Usaha",
     ])
 
     with tab_piutang:

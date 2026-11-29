@@ -66,16 +66,16 @@ def _tampilkan_daftar_penyesuaian(period_id: int) -> None:
         st.info("Belum ada jurnal penyesuaian untuk periode ini.")
         return
 
-    st.subheader("📋 Daftar Penyesuaian yang Sudah Dibuat")
+    st.subheader("Daftar Penyesuaian yang Sudah Dibuat")
 
     total_penyesuaian = int(df["total_debit"].sum())
     kol_m1, kol_m2 = st.columns(2)
     with kol_m1:
         with st.container(border=True):
-            st.metric("📝 Jumlah Ayat Penyesuaian", f"{len(df)} jurnal")
+            st.metric("Jumlah Ayat Penyesuaian", f"{len(df)} jurnal")
     with kol_m2:
         with st.container(border=True):
-            st.metric("💰 Total Penyesuaian", format_rupiah(total_penyesuaian))
+            st.metric("Total Penyesuaian", format_rupiah(total_penyesuaian))
 
     # Tampilkan tabel
     df_tampil = df.copy()
@@ -93,27 +93,27 @@ def _tampilkan_daftar_penyesuaian(period_id: int) -> None:
         st.dataframe(df_tampil, use_container_width=True, hide_index=True)
 
     # Tombol hapus (per no_bukti)
-    with st.expander("🗑️ Hapus Penyesuaian"):
+    with st.expander("Hapus Penyesuaian"):
         st.caption("Pilih no. bukti yang ingin dihapus. Hati-hati — tidak bisa dibatalkan!")
         opsi_hapus = df["no_bukti"].tolist()
         no_bukti_hapus = st.selectbox("Pilih No. Bukti", opsi_hapus, key="hapus_penyesuaian")
 
-        if st.button("🗑️ Hapus Penyesuaian Ini", type="secondary"):
+        if st.button("Hapus Penyesuaian Ini", type="secondary"):
             try:
                 berhasil = hapus_penyesuaian(no_bukti_hapus)
                 if berhasil:
-                    st.success(f"✅ Jurnal penyesuaian {no_bukti_hapus} berhasil dihapus.")
+                    st.success(f"Jurnal penyesuaian {no_bukti_hapus} berhasil dihapus.")
                     st.cache_data.clear()
                     st.rerun()
                 else:
                     st.error("Jurnal tidak ditemukan.")
             except ValueError as e:
-                st.error(f"❌ {e}")
+                st.error(f"{e}")
 
 
 def _tab_penyusutan(period_id: int, tanggal_penyesuaian: str) -> None:
     """Tab penyesuaian: penyusutan aset tetap."""
-    st.subheader("🏭 Penyusutan Aset Tetap")
+    st.subheader("Penyusutan Aset Tetap")
     st.caption(
         "Penyusutan dihitung dengan metode garis lurus: "
         "(Harga Perolehan - Nilai Residu) ÷ (Umur Ekonomis × 12 bulan)."
@@ -153,20 +153,20 @@ def _tab_penyusutan(period_id: int, tanggal_penyesuaian: str) -> None:
 
     total_penyusutan = int(df_disusutkan["penyusutan_per_bulan"].sum())
     with st.container(border=True):
-        st.metric("💰 Total Penyusutan Bulan Ini", format_rupiah(total_penyusutan))
+        st.metric("Total Penyusutan Bulan Ini", format_rupiah(total_penyusutan))
 
     # Cek apakah sudah dibuat
     sudah_ada = cek_penyesuaian_sudah_ada(period_id, "penyusutan")
     if sudah_ada:
-        st.success("✅ Jurnal penyesuaian penyusutan sudah dibuat untuk periode ini.")
+        st.success("Jurnal penyesuaian penyusutan sudah dibuat untuk periode ini.")
         return
 
-    if st.button("💾 Buat Jurnal Penyesuaian Penyusutan", type="primary", key="btn_penyusutan"):
+    if st.button("Buat Jurnal Penyesuaian Penyusutan", type="primary", key="btn_penyusutan"):
         try:
             ids = buat_penyesuaian_penyusutan(period_id=period_id, tanggal=tanggal_penyesuaian)
             if ids:
                 st.success(
-                    f"✅ Berhasil membuat **{len(ids)} jurnal** penyesuaian penyusutan. "
+                    f"Berhasil membuat **{len(ids)} jurnal** penyesuaian penyusutan. "
                     f"Total: {format_rupiah(total_penyusutan)}"
                 )
                 st.cache_data.clear()
@@ -174,21 +174,21 @@ def _tab_penyusutan(period_id: int, tanggal_penyesuaian: str) -> None:
             else:
                 st.info("Tidak ada penyesuaian yang dibuat.")
         except ValueError as e:
-            st.error(f"❌ {e}")
+            st.error(f"{e}")
         except Exception as e:
-            st.error(f"❌ Terjadi kesalahan: {e}")
+            st.error(f"Terjadi kesalahan: {e}")
 
 
 def _tab_akrual_upah(period_id: int, tanggal_penyesuaian: str, akun_ids: dict) -> None:
     """Tab penyesuaian: akrual upah yang belum dibayar."""
-    st.subheader("👷 Akrual Upah Belum Dibayar")
+    st.subheader("Akrual Upah Belum Dibayar")
     st.caption(
         "Jika ada upah pekerja yang belum dibayar di akhir bulan, catat sebagai Utang Gaji. "
         "Dr Beban Upah | Cr Utang Gaji"
     )
 
     st.info(
-        "💡 **Kapan dipakai?** Upah minggu ke-2 (tgl 15–akhir) biasanya dibayarkan "
+        "**Kapan dipakai?** Upah minggu ke-2 (tgl 15–akhir) biasanya dibayarkan "
         "di awal bulan berikutnya. Jika belum dibayar saat tutup buku, catat di sini."
     )
 
@@ -214,16 +214,16 @@ def _tab_akrual_upah(period_id: int, tanggal_penyesuaian: str, akun_ids: dict) -
     akun_utang = akun_ids["utang_gaji"]
 
     if not akun_upah["id"] or not akun_utang["id"]:
-        st.error("❌ Akun Beban Gaji (6110) atau Utang Gaji (2210) tidak ditemukan.")
+        st.error("Akun Beban Gaji (6110) atau Utang Gaji (2210) tidak ditemukan.")
         return
 
     # Cek sudah ada?
     sudah_ada = cek_penyesuaian_sudah_ada(period_id, "akrual_upah")
     if sudah_ada:
-        st.success("✅ Jurnal akrual upah sudah dibuat untuk periode ini.")
+        st.success("Jurnal akrual upah sudah dibuat untuk periode ini.")
         return
 
-    if st.button("💾 Buat Jurnal Akrual Upah", type="primary", key="btn_akrual",
+    if st.button("Buat Jurnal Akrual Upah", type="primary", key="btn_akrual",
                  disabled=(jumlah_akrual == 0)):
         try:
             journal_id = buat_penyesuaian_akrual_upah(
@@ -235,13 +235,13 @@ def _tab_akrual_upah(period_id: int, tanggal_penyesuaian: str, akun_ids: dict) -
             )
             if journal_id:
                 st.success(
-                    f"✅ Jurnal akrual upah berhasil dibuat! "
+                    f"Jurnal akrual upah berhasil dibuat! "
                     f"Utang gaji dicatat: {format_rupiah(jumlah_akrual)}"
                 )
                 st.cache_data.clear()
                 st.rerun()
         except Exception as e:
-            st.error(f"❌ {e}")
+            st.error(f"{e}")
 
 
 def tampilkan() -> None:
@@ -254,7 +254,7 @@ def tampilkan() -> None:
 
     semua_periode = _ambil_daftar_periode()
     if not semua_periode:
-        st.warning("⚠️ Belum ada periode.")
+        st.warning("Belum ada periode.")
         return
 
     akun_ids = _ambil_akun_penyesuaian()
@@ -263,7 +263,7 @@ def tampilkan() -> None:
     kol_periode, kol_tgl = st.columns([2, 2])
     with kol_periode:
         period_id = selector_periode(
-            label="📅 Pilih Periode Penyesuaian",
+            label="Pilih Periode Penyesuaian",
             key="penyesuaian_periode",
             hanya_buka=False,
             tampilkan_kalender=True,
@@ -289,7 +289,7 @@ def tampilkan() -> None:
     tanggal_str = str(tgl_penyesuaian)
 
     if periode_obj.get("status") == "tutup":
-        st.warning("⚠️ Periode ini sudah ditutup. Tidak bisa menambah penyesuaian.")
+        st.warning("Periode ini sudah ditutup. Tidak bisa menambah penyesuaian.")
 
     st.divider()
 
@@ -299,12 +299,12 @@ def tampilkan() -> None:
     st.divider()
 
     if periode_obj["status"] == "buka":
-        st.subheader("➕ Buat Penyesuaian Baru")
+        st.subheader("Buat Penyesuaian Baru")
 
         # 2 Tabs penyesuaian
         tab_penyusutan, tab_upah = st.tabs([
-            "🏭 Penyusutan Aset Tetap",
-            "👷 Akrual Upah",
+            "Penyusutan Aset Tetap",
+            "Akrual Upah",
         ])
 
         with tab_penyusutan:

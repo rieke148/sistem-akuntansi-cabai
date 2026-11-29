@@ -112,14 +112,14 @@ def alert_jurnal_seimbang(debit: int, kredit: int) -> bool:
     seimbang = debit == kredit
     if seimbang:
         sac.alert(
-            label="✅ Jurnal Seimbang",
+            label="Jurnal Seimbang",
             description=f"Total Debit = Total Kredit = Rp{debit:,}".replace(",", "."),
             color="success",
             icon=True,
         )
     else:
         sac.alert(
-            label="❌ Jurnal Tidak Seimbang!",
+            label="Jurnal Tidak Seimbang!",
             description=(
                 f"Debit: Rp{debit:,} | Kredit: Rp{kredit:,} | "
                 f"Selisih: Rp{abs(debit - kredit):,}"
@@ -137,14 +137,14 @@ def alert_neraca_seimbang(aset: int, liabilitas_ekuitas: int) -> bool:
     seimbang = aset == liabilitas_ekuitas
     if seimbang:
         sac.alert(
-            label="✅ Neraca Seimbang",
+            label="Neraca Seimbang",
             description=f"Aset = Liabilitas + Ekuitas = Rp{aset:,}".replace(",", "."),
             color="success",
             icon=True,
         )
     else:
         sac.alert(
-            label="❌ Neraca Tidak Seimbang!",
+            label="Neraca Tidak Seimbang!",
             description=(
                 f"Aset: Rp{aset:,} | Liabilitas+Ekuitas: Rp{liabilitas_ekuitas:,}"
             ).replace(",", "."),
@@ -168,8 +168,8 @@ def tag_status(status: str) -> None:
         "nonaktif": "gray",
     }
     peta_label = {
-        "lunas": "✅ Lunas",
-        "belum_lunas": "⏳ Belum Lunas",
+        "lunas": "Lunas",
+        "belum_lunas": "Belum Lunas",
         "sebagian": "Sebagian",
         "buka": "Buka",
         "tutup": "Tutup",
@@ -185,7 +185,7 @@ def tag_status(status: str) -> None:
 # PEMILIH PERIODE FLEKSIBEL & KALENDER (Bulan Ini, Bulan Lalu, dll)
 # ---------------------------------------------------------------
 def selector_periode(
-    label: str = "📅 Pilih Periode",
+    label: str = "Pilih Periode",
     key: str = "selector_periode",
     hanya_buka: bool = False,
     izinkan_semua: bool = False,
@@ -218,7 +218,7 @@ def selector_periode(
     # Bangun daftar opsi untuk selectbox
     opsi_list = []
     if izinkan_semua:
-        opsi_list.append({"id": None, "label": "🌐 Semua Periode (Semua Transaksi)"})
+        opsi_list.append({"id": None, "label": "Semua Periode (Semua Transaksi)"})
 
     for p in daftar_periode:
         nama = p["nama_bulan"]

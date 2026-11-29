@@ -54,7 +54,7 @@ def _tampilkan_preview_jurnal(rencana: list[dict]) -> None:
         return
 
     for jurnal in rencana:
-        with st.expander(f"📋 {jurnal['no_bukti']} — {jurnal['keterangan']}", expanded=True):
+        with st.expander(f"{jurnal['no_bukti']} — {jurnal['keterangan']}", expanded=True):
             # Buat tabel tampilan
             baris_tabel = []
             for line in jurnal["lines"]:
@@ -149,7 +149,7 @@ def tampilkan() -> None:
     kol_p, _ = st.columns([2, 2])
     with kol_p:
         period_id = selector_periode(
-            label="📅 Pilih Periode Jurnal Penutup",
+            label="Pilih Periode Jurnal Penutup",
             key="jurnal_penutup_periode",
             hanya_buka=False,
             tampilkan_kalender=True,
@@ -219,7 +219,7 @@ def tampilkan() -> None:
         col1, col2 = st.columns(2)
         with col1:
             if rencana and st.button(
-                "💾 Simpan Jurnal Penutup",
+                "Simpan Jurnal Penutup",
                 type="primary",
                 use_container_width=True,
                 help="Simpan 3 jurnal penutup ke database."
@@ -262,7 +262,7 @@ def tampilkan() -> None:
         with col1:
             # Tombol hapus jurnal penutup (jika periode belum tutup)
             if st.button(
-                "🗑️ Hapus Jurnal Penutup",
+                "Hapus Jurnal Penutup",
                 type="secondary",
                 use_container_width=True,
                 help="Hapus jurnal penutup jika ingin mengubah data dan buat ulang."
@@ -282,13 +282,13 @@ def tampilkan() -> None:
                 else:
                     st.session_state["konfirmasi_hapus_jp"] = True
                     st.warning(
-                        "⚠ Klik sekali lagi tombol **Hapus Jurnal Penutup** untuk konfirmasi. "
+                        "Klik sekali lagi tombol **Hapus Jurnal Penutup** untuk konfirmasi. "
                         "Data jurnal penutup akan dihapus permanen."
                     )
 
         with col2:
             # Tombol tutup periode
-            st.markdown("#### 🔒 Tutup Periode")
+            st.markdown("#### Tutup Periode")
             st.warning(
                 "**Peringatan:** Setelah periode ditutup, **tidak ada yang bisa diubah**. "
                 "Pastikan semua data sudah benar."
@@ -296,7 +296,7 @@ def tampilkan() -> None:
 
             if st.checkbox("Saya sudah memeriksa semua data dan yakin ingin menutup periode."):
                 if st.button(
-                    "🔒 TUTUP PERIODE",
+                    "TUTUP PERIODE",
                     type="primary",
                     use_container_width=True,
                 ):

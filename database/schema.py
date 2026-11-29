@@ -828,7 +828,7 @@ def migrasikan_coa_baru() -> None:
             ("1505",  "1250", "Peralatan Pertanian",              "Aset"),
             ("1505K", "1251", "Akumulasi Penyusutan Peralatan",   "Aset"),
             # Aset lain yang dihapus (tidak ada di COA baru)
-            ("1601",  None,  None, None),   # Plastik Mulsa → masuk ke Persediaan/Perlengkapan
+            ("1601",  None,  None, None),   # Plastik Mulsa → masuk ke Perlengkapan
             ("1601K", None,  None, None),   # Akumulasi amortisasi mulsa → offset kredit Perlengkapan (1130)
             # Liabilitas
             ("2101", "2110", "Utang Usaha",  "Liabilitas"),

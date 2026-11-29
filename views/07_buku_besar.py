@@ -101,7 +101,7 @@ def tampilkan() -> None:
     semua_periode = _ambil_daftar_periode()
 
     if not semua_akun:
-        st.warning("⚠️ Belum ada akun. Tambahkan akun di Master Data → Bagan Akun.")
+        st.warning("Belum ada akun. Tambahkan akun di Master Data → Bagan Akun.")
         return
 
     # Susun filter di sidebar / kolom atas
@@ -150,13 +150,13 @@ def tampilkan() -> None:
     jumlah_transaksi = len(df) - (1 if sertakan_saldo_awal else 0)
 
     # Tampilkan nama akun + metrik
-    st.subheader(f"📋 {akun_dipilih['kode_akun']} — {akun_dipilih['nama_akun']}")
+    st.subheader(f"{akun_dipilih['kode_akun']} — {akun_dipilih['nama_akun']}")
 
     kol_m1, kol_m2, kol_m3 = st.columns(3)
     with kol_m1:
         with st.container(border=True):
             st.metric(
-                label="💰 Saldo Akhir",
+                label="Saldo Akhir",
                 value=format_rupiah(saldo_akhir),
                 help=f"Saldo normal: {akun_dipilih['saldo_normal']}"
             )
@@ -178,7 +178,7 @@ def tampilkan() -> None:
             )
 
     if jumlah_transaksi >= 0:
-        st.caption(f"📌 Ditemukan **{max(0, jumlah_transaksi)} transaksi** untuk akun dan periode yang dipilih.")
+        st.caption(f"Ditemukan **{max(0, jumlah_transaksi)} transaksi** untuk akun dan periode yang dipilih.")
 
     # Tampilkan tabel
     _tampilkan_tabel_buku_besar(df)
@@ -186,7 +186,7 @@ def tampilkan() -> None:
     # Tombol cetak / export (placeholder untuk Fase 7)
     st.divider()
     st.caption(
-        "💡 **Tip:** Gunakan menu Export di Fase 7 untuk mengunduh buku besar "
+        "**Tip:** Gunakan menu Export di Fase 7 untuk mengunduh buku besar "
         "dalam format Excel atau PDF."
     )
 

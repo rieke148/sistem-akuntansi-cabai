@@ -93,7 +93,7 @@ def tampilkan() -> None:
     # Ambil daftar periode
     semua_periode = _ambil_daftar_periode()
     if not semua_periode:
-        st.warning("⚠️ Belum ada periode. Tambahkan di Master Data → Periode.")
+        st.warning("Belum ada periode. Tambahkan di Master Data → Periode.")
         return
 
     # Pilih periode
@@ -101,7 +101,7 @@ def tampilkan() -> None:
 
     with kol_periode:
         period_id = selector_periode(
-            label="📅 Pilih Periode Neraca Saldo",
+            label="Pilih Periode Neraca Saldo",
             key="neraca_saldo_periode",
             hanya_buka=False,
             tampilkan_kalender=True,
@@ -138,13 +138,13 @@ def tampilkan() -> None:
 
     if seimbang:
         st.success(
-            f"✅ **Neraca Saldo Seimbang!**  "
+            f"**Neraca Saldo Seimbang!**  "
             f"Total Debit = Total Kredit = **{format_rupiah(total_debit)}**"
         )
     else:
         selisih = abs(total_debit - total_kredit)
         st.error(
-            f"❌ **Neraca Saldo TIDAK Seimbang!**  "
+            f"**Neraca Saldo TIDAK Seimbang!**  "
             f"Debit: {format_rupiah(total_debit)} | "
             f"Kredit: {format_rupiah(total_kredit)} | "
             f"Selisih: {format_rupiah(selisih)}\n\n"
@@ -155,13 +155,13 @@ def tampilkan() -> None:
     kol_m1, kol_m2, kol_m3 = st.columns(3)
     with kol_m1:
         with st.container(border=True):
-            st.metric("📊 Total Debit", format_rupiah(total_debit))
+            st.metric("Total Debit", format_rupiah(total_debit))
     with kol_m2:
         with st.container(border=True):
-            st.metric("📊 Total Kredit", format_rupiah(total_kredit))
+            st.metric("Total Kredit", format_rupiah(total_kredit))
     with kol_m3:
         with st.container(border=True):
-            st.metric("📋 Jumlah Akun", f"{len(df)} akun")
+            st.metric("Jumlah Akun", f"{len(df)} akun")
 
     st.divider()
 
@@ -170,24 +170,24 @@ def tampilkan() -> None:
     info_p = ps.ambil_info_periode(period_id)
     periode_label = info_p["nama_bulan"] if info_p else f"Periode {period_id}"
     jenis_label = "Sebelum Penyesuaian" if not termasuk_penyesuaian else "Setelah Penyesuaian"
-    st.subheader(f"📋 Neraca Saldo — {periode_label} ({jenis_label})")
+    st.subheader(f"Neraca Saldo — {periode_label} ({jenis_label})")
     _tampilkan_tabel_neraca(df)
 
     # Baris total keseluruhan
     st.divider()
     kol_label, kol_d, kol_k = st.columns([3, 1, 1])
     with kol_label:
-        st.markdown("### 📊 TOTAL KESELURUHAN")
+        st.markdown("### TOTAL KESELURUHAN")
     with kol_d:
         st.markdown(f"### {format_rupiah(total_debit)}")
     with kol_k:
         st.markdown(f"### {format_rupiah(total_kredit)}")
 
     if seimbang:
-        st.caption("✅ Neraca saldo seimbang — semua jurnal tercatat dengan benar (double entry).")
+        st.caption("Neraca saldo seimbang — semua jurnal tercatat dengan benar (double entry).")
     else:
         st.caption(
-            "❌ Neraca saldo tidak seimbang. "
+            "Neraca saldo tidak seimbang. "
             "Periksa apakah ada jurnal yang belum lengkap atau salah akun."
         )
 

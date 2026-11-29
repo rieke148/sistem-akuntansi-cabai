@@ -1,7 +1,7 @@
 """
 views/11_neraca_lajur.py
 --------------------------
-Tujuan  : Menampilkan Neraca Lajur (Worksheet) 10 kolom.
+Tujuan  : Menampilkan Neraca Lajur (Worksheet).
 Input   : Pilih periode dari selectbox.
 Output  : Tabel neraca lajur lengkap + ringkasan validasi.
 Dipanggil oleh : app.py (st.navigation)
@@ -146,7 +146,7 @@ def tampilkan() -> None:
     kol_p, _ = st.columns([2, 2])
     with kol_p:
         period_id = selector_periode(
-            label="📅 Pilih Periode Neraca Lajur",
+            label="Pilih Periode Neraca Lajur",
             key="neraca_lajur_periode",
             hanya_buka=False,
             tampilkan_kalender=True,

@@ -102,8 +102,8 @@ _inisialisasi_otorisasi()
 # Tampilkan notifikasi jika baru di-seed
 if seed_baru:
     st.toast(
-        "🌱 Data contoh berhasil dimuat! "
-        "Ganti saldo awal & data bertanda '⚠️ CONTOH' dengan data asli.",
+        "Data contoh berhasil dimuat! "
+        "Ganti saldo awal & data bertanda 'CONTOH' dengan data asli.",
     )
 
 

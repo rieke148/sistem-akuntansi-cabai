@@ -47,7 +47,7 @@ def _ambil_semua_periode() -> list[dict]:
 def _pilih_periode(key: str | None = None) -> int | None:
     """Widget untuk memilih periode. Mengembalikan period_id atau None."""
     return selector_periode(
-        label="📅 Pilih Periode",
+        label="Pilih Periode",
         key=key or "backup_export_periode",
         hanya_buka=False,
         tampilkan_kalender=True,
@@ -191,13 +191,13 @@ def _section_backup_database() -> None:
     kol1, kol2 = st.columns(2)
 
     with kol1:
-        st.markdown("**📦 Unduh File Database (.db)**")
+        st.markdown("**Unduh File Database (.db)**")
         st.caption("File mentah SQLite. Bisa di-restore kembali ke sistem.")
         if PATH_DATABASE.exists():
             with open(PATH_DATABASE, "rb") as f:
                 data_db = f.read()
             st.download_button(
-                label="⬇️ Download Database (.db)",
+                label="Download Database (.db)",
                 data=data_db,
                 file_name="akuntansi_cabai_backup.db",
                 mime="application/octet-stream",
@@ -206,19 +206,19 @@ def _section_backup_database() -> None:
                 key="dl_db_backup",
             )
             ukuran_kb = PATH_DATABASE.stat().st_size / 1024
-            st.caption(f"📁 Ukuran file: {ukuran_kb:.1f} KB")
+            st.caption(f"Ukuran file: {ukuran_kb:.1f} KB")
         else:
             st.error("File database tidak ditemukan!")
 
     with kol2:
-        st.markdown("**📊 Export Semua Tabel ke Excel**")
+        st.markdown("**Export Semua Tabel ke Excel**")
         st.caption("Semua tabel penting dalam satu file .xlsx multi-sheet.")
         period_id_export = _pilih_periode(key="periode_export_semua_tabel")
         if period_id_export:
             try:
                 excel_bytes = _export_semua_tabel_excel(period_id_export)
                 st.download_button(
-                    label="⬇️ Download Semua Tabel (.xlsx)",
+                    label="Download Semua Tabel (.xlsx)",
                     data=excel_bytes,
                     file_name="akuntansi_cabai_semua_tabel.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -255,7 +255,7 @@ def _section_export_laporan() -> None:
             excel_bytes, _ = _export_laporan_keuangan(period_id)
             if excel_bytes:
                 st.download_button(
-                    label=f"📊 Download Neraca Saldo — {label} (.xlsx)",
+                    label=f"Download Neraca Saldo — {label} (.xlsx)",
                     data=excel_bytes,
                     file_name=f"neraca_saldo_{label.replace(' ', '_')}.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -272,7 +272,7 @@ def _section_export_laporan() -> None:
             _, pdf_bytes = _export_laporan_keuangan(period_id)
             if pdf_bytes:
                 st.download_button(
-                    label=f"📄 Download Neraca Saldo — {label} (.pdf)",
+                    label=f"Download Neraca Saldo — {label} (.pdf)",
                     data=pdf_bytes,
                     file_name=f"neraca_saldo_{label.replace(' ', '_')}.pdf",
                     mime="application/pdf",
@@ -292,7 +292,7 @@ def _section_restore_database() -> None:
     """Menampilkan seksi restore database dari file backup."""
     divider_dengan_judul("Restore Database", "upload")
 
-    st.markdown("**📂 Upload File Backup (.db)**")
+    st.markdown("**Upload File Backup (.db)**")
     st.caption("Upload file .db yang sebelumnya diunduh untuk memulihkan data.")
 
     file_upload = st.file_uploader(
@@ -303,14 +303,14 @@ def _section_restore_database() -> None:
 
     if file_upload is not None:
         st.warning(
-            f"⚠️ Ini akan **mengganti seluruh database** dengan file '{file_upload.name}'. "
+            f"Ini akan **mengganti seluruh database** dengan file '{file_upload.name}'. "
             "Semua data saat ini akan hilang!"
         )
-        if st.button("🔄 Restore Database", type="primary", use_container_width=True):
+        if st.button("Restore Database", type="primary", use_container_width=True):
             try:
                 with open(PATH_DATABASE, "wb") as f:
                     f.write(file_upload.getbuffer())
-                st.success("✅ Database berhasil di-restore! Muat ulang halaman.")
+                st.success("Database berhasil di-restore! Muat ulang halaman.")
                 st.balloons()
                 st.cache_resource.clear()
                 st.cache_data.clear()
@@ -326,7 +326,7 @@ def _section_reset_database() -> None:
     divider_dengan_judul("Reset ke Data Contoh", "arrow-counterclockwise")
 
     render_alert(
-        label="⚠️ Tindakan Berbahaya!",
+        label="Tindakan Berbahaya!",
         description=(
             "Reset akan menghapus SEMUA data dan mengisi ulang dengan data contoh Oktober 2026. "
             "Lakukan backup terlebih dahulu sebelum reset."
@@ -335,15 +335,15 @@ def _section_reset_database() -> None:
         icon=True,
     )
 
-    if st.button("⚠️ Reset ke Data Contoh", use_container_width=True):
+    if st.button("Reset ke Data Contoh", use_container_width=True):
         st.session_state["konfirmasi_reset"] = True
 
     if st.session_state.get("konfirmasi_reset"):
         konfirmasi = st.checkbox(
-            "✅ Saya mengerti bahwa SEMUA DATA akan dihapus dan diganti data contoh."
+            "Saya mengerti bahwa SEMUA DATA akan dihapus dan diganti data contoh."
         )
         if konfirmasi:
-            if st.button("🗑️ KONFIRMASI RESET", type="primary", use_container_width=True):
+            if st.button("KONFIRMASI RESET", type="primary", use_container_width=True):
                 try:
                     if PATH_DATABASE.exists():
                         PATH_DATABASE.unlink()
@@ -357,7 +357,7 @@ def _section_reset_database() -> None:
                     st.cache_data.clear()
                     st.session_state["konfirmasi_reset"] = False
 
-                    st.success("✅ Database berhasil di-reset ke data contoh!")
+                    st.success("Database berhasil di-reset ke data contoh!")
                     st.balloons()
                 except Exception as e:
                     st.error(f"Gagal reset: {e}")
@@ -372,7 +372,7 @@ def tampilkan() -> None:
     st.caption("Simpan, pulihkan, dan ekspor data sistem akuntansi.")
 
     render_alert(
-        label="📢 Penting untuk Pengguna Streamlit Cloud",
+        label="Penting untuk Pengguna Streamlit Cloud",
         description=(
             "Streamlit Community Cloud tidak menyimpan data secara permanen. "
             "Selalu download backup sebelum menutup aplikasi!"

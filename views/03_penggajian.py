@@ -77,7 +77,7 @@ def _tampilkan_rekap_absensi(period_id: int) -> None:
         st.info("Belum ada data absensi untuk periode ini.")
         return
 
-    st.subheader("📋 Rekap Absensi & Upah Bulan Ini")
+    st.subheader("Rekap Absensi & Upah Bulan Ini")
 
     # Tampilkan tabel rekap
     df_tampil = df[[
@@ -90,10 +90,10 @@ def _tampilkan_rekap_absensi(period_id: int) -> None:
     df_tampil["upah_harian"] = df_tampil["upah_harian"].apply(format_rupiah)
     df_tampil["total_upah"] = df_tampil["total_upah"].apply(format_rupiah)
     df_tampil["sudah_dibayar_m1"] = df_tampil["sudah_dibayar_m1"].map(
-        {True: "✅ Lunas", False: "⏳ Belum"}
+        {True: "Lunas", False: "Belum"}
     )
     df_tampil["sudah_dibayar_m2"] = df_tampil["sudah_dibayar_m2"].map(
-        {True: "✅ Lunas", False: "⏳ Belum"}
+        {True: "Lunas", False: "Belum"}
     )
     df_tampil = df_tampil.rename(columns={
         "nama": "Pekerja",
@@ -113,7 +113,7 @@ def _tampilkan_rekap_absensi(period_id: int) -> None:
     # Total upah bulan ini
     total_upah_bulan = int(df["total_upah"].sum())
     with st.container(border=True):
-        st.metric("💰 Total Upah Bulan Ini", format_rupiah(total_upah_bulan))
+        st.metric("Total Upah Bulan Ini", format_rupiah(total_upah_bulan))
 
 
 def _form_input_absensi(
@@ -134,7 +134,7 @@ def _form_input_absensi(
 
     if sudah_dibayar_existing:
         st.success(
-            f"✅ **{label_minggu}** sudah dibayar. "
+            f"**{label_minggu}** sudah dibayar. "
             "Lihat jurnal di halaman Jurnal Umum untuk detail."
         )
         # Tampilkan data absensi yang sudah ada (readonly)
@@ -149,7 +149,7 @@ def _form_input_absensi(
             st.dataframe(df_view, use_container_width=True, hide_index=True)
         return
 
-    st.subheader(f"📝 Input Hari Kerja — {label_minggu}")
+    st.subheader(f"Input Hari Kerja — {label_minggu}")
 
     with st.form(key=f"form_absensi_{periode_bayar}"):
         tanggal_bayar = st.date_input(
@@ -194,7 +194,7 @@ def _form_input_absensi(
         )
         st.divider()
         with st.container(border=True):
-            st.metric("💰 Preview Total Upah", format_rupiah(total_preview))
+            st.metric("Preview Total Upah", format_rupiah(total_preview))
 
         metode_bayar = st.radio(
             "Metode Pembayaran",
@@ -205,15 +205,15 @@ def _form_input_absensi(
             )
         )
 
-        tombol = st.form_submit_button("💾 Simpan & Buat Jurnal", type="primary")
+        tombol = st.form_submit_button("Simpan & Buat Jurnal", type="primary")
 
         if tombol:
             if total_preview == 0:
-                st.error("❌ Total upah tidak boleh nol. Isi minimal satu hari kerja.")
+                st.error("Total upah tidak boleh nol. Isi minimal satu hari kerja.")
                 return
 
             if not akun_ids.get("akun_beban_upah_id") or not akun_ids.get("akun_kas_id"):
-                st.error("❌ Akun Beban Gaji (6110) atau Kas (1110) tidak ditemukan. Periksa Bagan Akun.")
+                st.error("Akun Beban Gaji (6110) atau Kas (1110) tidak ditemukan. Periksa Bagan Akun.")
                 return
 
             data_absensi = [
@@ -237,7 +237,7 @@ def _form_input_absensi(
                 if journal_id:
                     metode_label = "tunai" if sudah_dibayar else "akrual (Utang Gaji)"
                     st.success(
-                        f"✅ Upah {label_minggu} berhasil dicatat! "
+                        f"Upah {label_minggu} berhasil dicatat! "
                         f"Total: **{format_rupiah(total_preview)}** ({metode_label}). "
                         f"No. Jurnal: **{'GAJI-M1' if periode_bayar == 'minggu1' else 'GAJI-M2'}**"
                     )
@@ -248,9 +248,9 @@ def _form_input_absensi(
                     st.warning("Tidak ada upah yang perlu dicatat (semua pekerja 0 hari).")
 
             except ValueError as e:
-                st.error(f"❌ Gagal menyimpan: {e}")
+                st.error(f"Gagal menyimpan: {e}")
             except Exception as e:
-                st.error(f"❌ Terjadi kesalahan: {e}")
+                st.error(f"Terjadi kesalahan: {e}")
 
 
 def tampilkan() -> None:
@@ -263,12 +263,12 @@ def tampilkan() -> None:
 
     semua_periode = _ambil_daftar_periode()
     if not semua_periode:
-        st.warning("⚠️ Belum ada periode. Tambahkan di Master Data → Periode.")
+        st.warning("Belum ada periode. Tambahkan di Master Data → Periode.")
         return
 
     semua_pekerja = _ambil_pekerja_aktif()
     if not semua_pekerja:
-        st.warning("⚠️ Belum ada pekerja aktif. Tambahkan di Master Data → Pekerja.")
+        st.warning("Belum ada pekerja aktif. Tambahkan di Master Data → Pekerja.")
         return
 
     akun_ids = _ambil_akun_upah_dan_kas()
@@ -277,7 +277,7 @@ def tampilkan() -> None:
     kol_p, _ = st.columns([2, 2])
     with kol_p:
         period_id = selector_periode(
-            label="📅 Pilih Periode Penggajian",
+            label="Pilih Periode Penggajian",
             key="penggajian_periode",
             hanya_buka=False,
             tampilkan_kalender=punya_izin("payroll.manage"),
@@ -290,7 +290,7 @@ def tampilkan() -> None:
     periode_obj = ps.ambil_info_periode(period_id) or {"status": "buka"}
 
     if periode_obj.get("status") == "tutup":
-        st.warning("⚠️ Periode ini sudah ditutup. Tidak bisa menambah atau mengubah data.")
+        st.warning("Periode ini sudah ditutup. Tidak bisa menambah atau mengubah data.")
         _tampilkan_rekap_absensi(period_id)
         return
 
@@ -304,7 +304,7 @@ def tampilkan() -> None:
     st.divider()
 
     # Tabs untuk 2 periode pembayaran
-    tab_m1, tab_m2 = st.tabs(["📅 Minggu 1 (Tgl 1–14)", "📅 Minggu 2 (Tgl 15–akhir)"])
+    tab_m1, tab_m2 = st.tabs(["Minggu 1 (Tgl 1–14)", "Minggu 2 (Tgl 15–akhir)"])
 
     with tab_m1:
         _form_input_absensi(

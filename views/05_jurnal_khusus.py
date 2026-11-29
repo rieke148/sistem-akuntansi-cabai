@@ -88,7 +88,8 @@ def _tampilkan_total_kolom(
         label = label_map.get(col_key, col_key)
         with cols[i]:
             with st.container(border=True):
-                st.metric(label=label, value=format_rupiah(nilai))
+                st.caption(label)
+                st.markdown(f"**{format_rupiah(nilai)}**")
 
 
 def _tampilkan_pesan_kosong(jenis: str) -> None:
@@ -112,7 +113,7 @@ def _tampilkan_jurnal_penjualan(period_id: int | None) -> None:
     Setiap baris = 1 transaksi penjualan tempo.
     Total kolom ditampilkan di bawah tabel.
     """
-    st.subheader("📋 Sales Journal — Jurnal Penjualan Tempo")
+    st.subheader("Sales Journal — Jurnal Penjualan Tempo")
     st.caption(
         "Mencatat penjualan tempo dan pencatatan perpetualnya: Piutang (D) / Penjualan (K), "
         "serta HPP Penjualan (D) / Persediaan (1140) (K)."
@@ -191,7 +192,7 @@ def _tampilkan_jurnal_penjualan(period_id: int | None) -> None:
     pasangan_hpp_seimbang = total["hpp_d"] == total["persediaan_k"]
     if pasangan_penjualan_seimbang and pasangan_hpp_seimbang:
         render_alert(
-            label="Jurnal Seimbang ✅",
+            label="Jurnal Seimbang",
             description=(
                 f"Piutang = Penjualan = {format_rupiah(total['piutang_d'])}; "
                 f"HPP = Persediaan = {format_rupiah(total['hpp_d'])}"
@@ -224,7 +225,7 @@ def _tampilkan_jurnal_pembelian(period_id: int | None) -> None:
     CATATAN: Dari observasi lapangan PT Sari Subur Langgeng Jaya Hidroponik Farm,
     semua pembelian dilakukan TUNAI. Jurnal ini berisi data simulasi saja.
     """
-    st.subheader("📋 Purchase Journal — Jurnal Pembelian Kredit")
+    st.subheader("Purchase Journal — Jurnal Pembelian Kredit")
     st.caption(
         "Mencatat pembelian bahan dengan pembayaran ditangguhkan (utang dagang). "
         "Debit ke Persediaan, Kredit ke Utang Usaha."
@@ -281,7 +282,7 @@ def _tampilkan_jurnal_pembelian(period_id: int | None) -> None:
 
     if total["persediaan_d"] == total["utang_k"]:
         render_alert(
-            label="Jurnal Seimbang ✅",
+            label="Jurnal Seimbang",
             description=f"Total Persediaan = Total Utang = {format_rupiah(total['persediaan_d'])}",
             color="success", icon=True,
         )
@@ -301,7 +302,7 @@ def _tampilkan_jurnal_penerimaan_kas(period_id: int | None) -> None:
     Kolom kredit menjelaskan DARI MANA uang itu berasal.
     Validasi: Kas (D) harus = Piutang (K) + Penjualan (K) + Lain-lain (K)
     """
-    st.subheader("📋 Cash Receipt Journal — Jurnal Penerimaan Kas")
+    st.subheader("Cash Receipt Journal — Jurnal Penerimaan Kas")
     st.caption(
         "Mencatat semua penerimaan uang kas. "
         "Kolom kredit menunjukkan asal kas: dari penjualan tunai, pelunasan piutang, atau lain-lain."
@@ -375,7 +376,7 @@ def _tampilkan_jurnal_penerimaan_kas(period_id: int | None) -> None:
     total_kredit = total["piutang_k"] + total["penjualan_k"] + total["lain_lain_k"]
     if total["kas_d"] == total_kredit:
         render_alert(
-            label="Jurnal Seimbang ✅",
+            label="Jurnal Seimbang",
             description=(
                 f"Total Kas (D) = Total Kredit = {format_rupiah(total['kas_d'])}\n"
                 f"[Piutang: {format_rupiah(total['piutang_k'])} + "
@@ -411,7 +412,7 @@ def _tampilkan_jurnal_pengeluaran_kas(period_id: int | None) -> None:
     Kolom debit menjelaskan UNTUK APA uang dikeluarkan.
     Validasi: Kas (K) == sum semua kolom debit.
     """
-    st.subheader("📋 Cash Payment Journal — Jurnal Pengeluaran Kas")
+    st.subheader("Cash Payment Journal — Jurnal Pengeluaran Kas")
     st.caption(
         "Mencatat semua pengeluaran kas. "
         "Kolom debit menunjukkan tujuan pengeluaran: bahan, upah, beban operasional, dll."
@@ -491,7 +492,7 @@ def _tampilkan_jurnal_pengeluaran_kas(period_id: int | None) -> None:
     )
     if total["kas_k"] == total_debit:
         render_alert(
-            label="Jurnal Seimbang ✅",
+            label="Jurnal Seimbang",
             description=(
                 f"Total Kas (K) = Total Debit = {format_rupiah(total['kas_k'])}\n"
                 f"[Persediaan: {format_rupiah(total['persediaan_d'])} + "

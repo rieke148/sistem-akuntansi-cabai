@@ -37,21 +37,21 @@ def _tampilkan_ringkasan_saldo(item_id: int, satuan: str) -> None:
     with kol1:
         with st.container(border=True):
             st.metric(
-                label="📦 Saldo Kuantitas",
+                label=" Saldo Kuantitas",
                 value=format_qty(saldo["saldo_qty"], satuan),
                 help="Jumlah stok persediaan saat ini"
             )
     with kol2:
         with st.container(border=True):
             st.metric(
-                label="💰 Saldo Nilai",
+                label="Saldo Nilai",
                 value=format_rupiah(saldo["saldo_nilai"]),
                 help="Nilai total persediaan saat ini"
             )
     with kol3:
         with st.container(border=True):
             st.metric(
-                label="📊 Harga Rata-rata",
+                label="Harga Rata-rata",
                 value=format_rupiah(saldo["harga_rata2"]),
                 help="Harga rata-rata bergerak per satuan saat ini"
             )
@@ -119,14 +119,14 @@ def _tampilkan_grafik_saldo(df: pd.DataFrame, satuan: str) -> None:
     if df_grafik.empty:
         return
 
-    st.subheader("📈 Grafik Saldo Kuantitas")
+    st.subheader("Grafik Saldo Kuantitas")
     with st.container(border=True):
         st.area_chart(
             df_grafik.set_index("tanggal")[["saldo_qty"]],
             use_container_width=True,
         )
 
-    st.subheader("💹 Grafik Saldo Nilai")
+    st.subheader("Grafik Saldo Nilai")
     with st.container(border=True):
         st.line_chart(
             df_grafik.set_index("tanggal")[["saldo_nilai"]],
@@ -146,7 +146,7 @@ def tampilkan() -> None:
     semua_items = _ambil_daftar_items()
 
     if not semua_items:
-        st.warning("⚠️ Belum ada item barang dagang cabai aktif. Tambahkan item hasil panen di halaman Master Data → Item Persediaan.")
+        st.warning("Belum ada item barang dagang cabai aktif. Tambahkan item hasil panen di halaman Master Data → Item Persediaan.")
         return
 
     # Hanya barang dagang cabai hasil panen yang ditampilkan.
@@ -170,7 +170,7 @@ def tampilkan() -> None:
     st.divider()
 
     # Tampilkan ringkasan saldo
-    st.subheader(f"📊 Saldo Terkini — {item_dipilih['nama_item']}")
+    st.subheader(f"Saldo Terkini — {item_dipilih['nama_item']}")
     _tampilkan_ringkasan_saldo(item_id, satuan)
 
     st.divider()
@@ -179,7 +179,7 @@ def tampilkan() -> None:
     df = ambil_kartu_persediaan(item_id)
 
     # Tampilkan tabel kartu persediaan
-    st.subheader("📋 Kartu Persediaan (Riwayat Gerakan)")
+    st.subheader("Kartu Persediaan (Riwayat Gerakan)")
     if not df.empty:
         st.caption(
             f"Total **{len(df)} gerakan** tercatat untuk item ini. "
