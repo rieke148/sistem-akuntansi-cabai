@@ -129,6 +129,36 @@ def _cari_akun_peralatan() -> int | None:
     return None
 
 
+def _ambil_akun_perlengkapan_peralatan() -> list[dict]:
+    """Mengembalikan daftar akun aktif untuk perlengkapan dan peralatan (non-kontra)."""
+    hasil = []
+    for a in _ambil_akun("Aset"):
+        if a.get("is_kontra"):
+            continue
+        kode = str(a.get("kode_akun", ""))
+        nama = str(a.get("nama_akun", "")).lower()
+        if (
+            kode.startswith(("113", "125"))
+            or kode in ("1401", "1505")
+            or "perlengkapan" in nama
+            or "peralatan" in nama
+        ):
+            hasil.append(a)
+    return hasil
+
+
+def _indeks_akun_default(akun_opts: list[dict], target: str) -> int:
+    """Mencari indeks akun default ('perlengkapan' -> 1130, 'peralatan' -> 1250)."""
+    kode_utama = "1130" if target == "perlengkapan" else "1250"
+    for idx, a in enumerate(akun_opts):
+        if str(a.get("kode_akun", "")) == kode_utama:
+            return idx
+    for idx, a in enumerate(akun_opts):
+        if target in str(a.get("nama_akun", "")).lower():
+            return idx
+    return 0
+
+
 def _bersihkan_pratinjau():
     """Bersihkan state pratinjau dari session_state."""
     for key in ["pratinjau_data", "pratinjau_baris", "pratinjau_params"]:
@@ -192,12 +222,13 @@ def _tampilkan_pratinjau(baris: list[dict], params: dict) -> bool:
         return False
 
     # Tombol Simpan dan Batal
+    jenis_key = str(params.get("jenis", "default"))
     kol_simpan, kol_batal, _ = st.columns([1, 1, 3])
     with kol_simpan:
-        if st.button("Simpan Jurnal", type="primary", use_container_width=True):
+        if st.button("Simpan Jurnal", type="primary", use_container_width=True, key=f"btn_simpan_{jenis_key}"):
             return True
     with kol_batal:
-        if st.button("Batal", use_container_width=True):
+        if st.button("Batal", use_container_width=True, key=f"btn_batal_{jenis_key}"):
             _bersihkan_pratinjau()
             st.rerun()
 
@@ -579,6 +610,378 @@ def _form_setoran_modal(period_id: int):
 # FORM 5: PEMBELIAN TUNAI
 # ================================================================
 
+_KAT_BARANG_DAGANG = "Barang Dagang (Cabai)"
+_KAT_PERLENGKAPAN = "Perlengkapan (Bambu, Plastik Mulsa, Karung, Keranjang, dll)"
+_KAT_PERALATAN = "Peralatan (Ember, Cangkul, Sabit, Tangki Semprot, dll)"
+_OPSI_KATEGORI_PEMBELIAN = [
+    _KAT_BARANG_DAGANG,
+    _KAT_PERLENGKAPAN,
+    _KAT_PERALATAN,
+]
+
+_KONFIG_BELI_NON_DAGANG = {
+    "perlengkapan": {
+        "label": "Perlengkapan",
+        "pilihan_item": ["Bambu", "Plastik Mulsa", "Karung", "Keranjang", "Lainnya (Ketik Manual)"],
+        "pilihan_satuan": ["batang", "roll", "karung / lembar", "buah", "ikat", "meter", "kg", "pack"],
+        "min_qty": 0.1,
+        "step_qty": 0.1,
+        "min_harga": 100,
+        "step_harga": 500,
+        "default_harga": 10000,
+        "placeholder_manual": "Contoh: Ajir / Terpal",
+        "caption_default": "Pilih akun tujuan debit (default: **1130 - Perlengkapan**, atau pilih akun Peralatan).",
+    },
+    "peralatan": {
+        "label": "Peralatan",
+        "pilihan_item": [
+            "Ember", "Cangkul", "Sabit", "Tangki Semprot",
+            "Timbangan", "Pompa Air", "Selang Air", "Lainnya (Ketik Manual)",
+        ],
+        "pilihan_satuan": ["unit", "buah", "set", "meter", "roll", "paket"],
+        "min_qty": 1.0,
+        "step_qty": 1.0,
+        "min_harga": 1000,
+        "step_harga": 5000,
+        "default_harga": 50000,
+        "placeholder_manual": "Contoh: Gembor / Terpal",
+        "caption_default": "Pilih akun tujuan debit (default: **1250 - Peralatan Pertanian**, atau pilih akun Perlengkapan).",
+    },
+}
+
+
+def _form_beli_barang_dagang(
+    period_id: int,
+    mode_bayar: str,
+    suppliers: list[dict],
+    items_panen: list[dict],
+) -> None:
+    """Form pembelian barang dagang cabai (tunai atau kredit)."""
+    if not items_panen:
+        pesan = (
+            "Belum ada item barang dagang cabai. Tambahkan di Master Data > Item."
+            if mode_bayar == "tunai"
+            else "Belum ada item barang dagang cabai."
+        )
+        st.warning(pesan)
+        return
+
+    is_kredit = mode_bayar == "kredit"
+    prefix = "bd_k" if is_kredit else "bd_t"
+    form_key = "form_beli_kredit" if is_kredit else "form_beli_tunai"
+    label_supplier = "Supplier *" if is_kredit else "Supplier"
+
+    with st.form(form_key):
+        kol1, kol2 = st.columns(2)
+        with kol1:
+            tanggal = st.date_input("Tanggal", value="today", key=f"tgl_{prefix}_{period_id}")
+            if suppliers:
+                supplier_idx = st.selectbox(
+                    label_supplier,
+                    range(len(suppliers)),
+                    format_func=lambda i: suppliers[i]["nama"],
+                    key=f"supp_{prefix}_{period_id}",
+                )
+                supplier_nama = suppliers[supplier_idx]["nama"]
+            else:
+                supplier_nama = st.text_input(
+                    f"Nama {label_supplier}",
+                    placeholder="Nama supplier" if not is_kredit else "",
+                    key=f"supp_txt_{prefix}_{period_id}",
+                )
+
+            item_idx = st.selectbox(
+                "Item *",
+                range(len(items_panen)),
+                format_func=lambda i: f"{items_panen[i]['nama']} ({items_panen[i]['satuan']})",
+                key=f"item_{prefix}_{period_id}",
+            )
+
+        with kol2:
+            qty = st.number_input("Kuantitas", min_value=0.1, step=0.1, value=1.0, key=f"qty_{prefix}_{period_id}")
+            harga_satuan = st.number_input("Harga Satuan (Rp)", min_value=1000, step=500, value=10000, key=f"harga_{prefix}_{period_id}")
+            st.caption("Akun otomatis: **1140 - Persediaan Barang Dagang**")
+
+        keterangan = st.text_input("Keterangan", placeholder="(opsional)", key=f"ket_{prefix}_{period_id}")
+        total = int(qty * harga_satuan)
+        st.caption(f"**Total: {format_rupiah(total)}**")
+        pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
+
+    jenis_pratinjau = "beli_kredit" if is_kredit else "beli_tunai"
+
+    if pratinjau_btn:
+        if is_kredit and not supplier_nama:
+            st.error("Nama supplier wajib diisi.")
+            return
+        item = items_panen[item_idx]
+        akun_persediaan_id = item.get("account_id")
+        if not akun_persediaan_id:
+            st.error(
+                "Item belum terhubung ke akun 1140 - Persediaan. "
+                "Periksa Master Data > Item."
+            )
+            return
+
+        kode_lawan = "2110" if is_kredit else "1110"
+        akun_lawan_id = _cari_akun_by_kode(kode_lawan)
+        if not akun_lawan_id:
+            nama_lawan = "2110 - Utang Usaha" if is_kredit else "1110 - Kas"
+            st.error(f"Akun {nama_lawan} tidak ditemukan dalam Bagan Akun.")
+            return
+
+        baris = [
+            {"account_id": akun_persediaan_id, "debit": total, "kredit": 0},
+            {"account_id": akun_lawan_id, "debit": 0, "kredit": total},
+        ]
+        st.session_state["pratinjau_baris"] = baris
+        st.session_state["pratinjau_params"] = {
+            "jenis": jenis_pratinjau,
+            "period_id": period_id,
+            "tanggal": str(tanggal),
+            "supplier_nama": supplier_nama,
+            "item_id": item["id"],
+            "qty": qty,
+            "harga_satuan": harga_satuan,
+            "akun_persediaan_id": akun_persediaan_id,
+            "akun_utang_id" if is_kredit else "akun_kas_id": akun_lawan_id,
+            "keterangan": keterangan,
+        }
+
+    if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == jenis_pratinjau:
+        disimpan = _tampilkan_pratinjau(
+            st.session_state["pratinjau_baris"],
+            st.session_state["pratinjau_params"],
+        )
+        if disimpan:
+            try:
+                p = st.session_state["pratinjau_params"]
+                if is_kredit:
+                    ts.catat_pembelian_kredit(
+                        period_id=p["period_id"], tanggal=p["tanggal"],
+                        supplier_nama=p["supplier_nama"], item_id=p["item_id"],
+                        qty=p["qty"], harga_satuan=p["harga_satuan"],
+                        akun_persediaan_id=p["akun_persediaan_id"],
+                        akun_utang_id=p["akun_utang_id"], keterangan=p["keterangan"],
+                    )
+                    st.success("Pembelian barang dagang kredit berhasil dicatat!")
+                else:
+                    ts.catat_pembelian_tunai(
+                        period_id=p["period_id"], tanggal=p["tanggal"],
+                        supplier_nama=p["supplier_nama"], item_id=p["item_id"],
+                        qty=p["qty"], harga_satuan=p["harga_satuan"],
+                        akun_persediaan_id=p["akun_persediaan_id"],
+                        akun_kas_id=p["akun_kas_id"], keterangan=p["keterangan"],
+                    )
+                    st.success("Pembelian barang dagang tunai berhasil dicatat!")
+                _bersihkan_pratinjau()
+                st.cache_data.clear()
+                st.rerun()
+            except Exception as e:
+                st.error(f"Gagal menyimpan: {e}")
+
+
+def _form_beli_perlengkapan_peralatan(
+    period_id: int,
+    mode_bayar: str,
+    target: str,
+    suppliers: list[dict],
+) -> None:
+    """Form pembelian perlengkapan atau peralatan (tunai/kredit) dengan pilihan akun."""
+    is_kredit = mode_bayar == "kredit"
+    cfg = _KONFIG_BELI_NON_DAGANG[target]
+    prefix_map = {
+        ("perlengkapan", "tunai"): "pt",
+        ("perlengkapan", "kredit"): "pk",
+        ("peralatan", "tunai"): "alat_t",
+        ("peralatan", "kredit"): "alat_k",
+    }
+    prefix = prefix_map[(target, mode_bayar)]
+    form_key = f"form_beli_{target}_{mode_bayar}"
+    akun_opts = _ambil_akun_perlengkapan_peralatan()
+    label_supplier = "Supplier *" if is_kredit else "Supplier"
+
+    with st.form(form_key):
+        kol1, kol2 = st.columns(2)
+        with kol1:
+            tanggal = st.date_input("Tanggal", value="today", key=f"tgl_{prefix}_{period_id}")
+            if suppliers:
+                supplier_idx = st.selectbox(
+                    label_supplier,
+                    range(len(suppliers)),
+                    format_func=lambda i: suppliers[i]["nama"],
+                    key=f"supp_{prefix}_{period_id}",
+                )
+                supplier_nama = suppliers[supplier_idx]["nama"]
+            else:
+                supplier_nama = st.text_input(
+                    f"Nama {label_supplier}",
+                    placeholder="" if is_kredit else "Nama supplier / toko",
+                    key=f"supp_txt_{prefix}_{period_id}",
+                )
+
+            pilih_item = st.selectbox(
+                f"Jenis {cfg['label']} *",
+                options=cfg["pilihan_item"],
+                key=f"jenis_{prefix}_{period_id}",
+            )
+            nama_manual = st.text_input(
+                f"Nama {cfg['label']} Manual (jika pilih Lainnya)",
+                placeholder=cfg["placeholder_manual"],
+                key=f"manual_{prefix}_{period_id}",
+            )
+
+        with kol2:
+            kol_qty, kol_satuan = st.columns([1, 1])
+            with kol_qty:
+                qty = st.number_input(
+                    "Kuantitas",
+                    min_value=cfg["min_qty"],
+                    step=cfg["step_qty"],
+                    value=1.0,
+                    key=f"qty_{prefix}_{period_id}",
+                )
+            with kol_satuan:
+                satuan = st.selectbox(
+                    "Satuan",
+                    cfg["pilihan_satuan"],
+                    key=f"satuan_{prefix}_{period_id}",
+                )
+            harga_satuan = st.number_input(
+                "Harga Satuan (Rp)",
+                min_value=cfg["min_harga"],
+                step=cfg["step_harga"],
+                value=cfg["default_harga"],
+                key=f"harga_{prefix}_{period_id}",
+            )
+            if akun_opts:
+                default_idx = _indeks_akun_default(akun_opts, target)
+                akun_idx = st.selectbox(
+                    "Akun Tujuan (Peralatan / Perlengkapan) *",
+                    range(len(akun_opts)),
+                    index=default_idx,
+                    format_func=lambda i: f"{akun_opts[i]['kode_akun']} - {akun_opts[i]['nama_akun']}",
+                    key=f"akun_{prefix}_{period_id}",
+                )
+                akun_tujuan_id = akun_opts[akun_idx]["id"]
+            else:
+                akun_tujuan_id = None
+                st.warning("Akun peralatan atau perlengkapan tidak ditemukan dalam Bagan Akun.")
+            st.caption(cfg["caption_default"])
+
+        keterangan = st.text_input("Keterangan", placeholder="(opsional)", key=f"ket_{prefix}_{period_id}")
+        total = int(qty * harga_satuan)
+        suffix_total = " | Jatuh tempo standar 30 hari" if is_kredit else ""
+        st.caption(f"**Total: {format_rupiah(total)}**{suffix_total}")
+        pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
+
+    jenis_pratinjau = f"beli_{target}_{mode_bayar}"
+
+    if pratinjau_btn:
+        if is_kredit and not supplier_nama:
+            st.error("Nama supplier wajib diisi.")
+            return
+        nama_item = nama_manual.strip() if pilih_item == "Lainnya (Ketik Manual)" else pilih_item
+        if not nama_item:
+            st.error(f"Nama {cfg['label'].lower()} wajib diisi.")
+            return
+        if not akun_tujuan_id:
+            st.error("Akun peralatan atau perlengkapan tidak ditemukan dalam Bagan Akun.")
+            return
+        kode_lawan = "2110" if is_kredit else "1110"
+        akun_lawan_id = _cari_akun_by_kode(kode_lawan)
+        if not akun_lawan_id:
+            nama_lawan = "2110 - Utang Usaha" if is_kredit else "1110 - Kas"
+            st.error(f"Akun {nama_lawan} tidak ditemukan dalam Bagan Akun.")
+            return
+
+        baris = [
+            {"account_id": akun_tujuan_id, "debit": total, "kredit": 0},
+            {"account_id": akun_lawan_id, "debit": 0, "kredit": total},
+        ]
+        st.session_state["pratinjau_baris"] = baris
+        label_nama = f"{nama_item} ({qty:g} {satuan})"
+        ket_default = (
+            f"Beli kredit {cfg['label'].lower()} {label_nama} dari {supplier_nama}"
+            if is_kredit
+            else f"Beli {cfg['label'].lower()} {label_nama} tunai - {supplier_nama}"
+        )
+        st.session_state["pratinjau_params"] = {
+            "jenis": jenis_pratinjau,
+            "period_id": period_id,
+            "tanggal": str(tanggal),
+            "supplier_nama": supplier_nama,
+            "nama_item": label_nama,
+            "qty": qty,
+            "harga_satuan": harga_satuan,
+            "akun_tujuan_id": akun_tujuan_id,
+            "akun_lawan_id": akun_lawan_id,
+            "keterangan": keterangan or ket_default,
+        }
+
+    if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == jenis_pratinjau:
+        disimpan = _tampilkan_pratinjau(
+            st.session_state["pratinjau_baris"],
+            st.session_state["pratinjau_params"],
+        )
+        if disimpan:
+            try:
+                p = st.session_state["pratinjau_params"]
+                if target == "perlengkapan" and not is_kredit:
+                    ts.catat_pembelian_perlengkapan_tunai(
+                        period_id=p["period_id"],
+                        tanggal=p["tanggal"],
+                        supplier_nama=p["supplier_nama"],
+                        nama_perlengkapan=p["nama_item"],
+                        qty=p["qty"],
+                        harga_satuan=p["harga_satuan"],
+                        akun_perlengkapan_id=p["akun_tujuan_id"],
+                        akun_kas_id=p["akun_lawan_id"],
+                        keterangan=p["keterangan"],
+                    )
+                elif target == "perlengkapan" and is_kredit:
+                    ts.catat_pembelian_perlengkapan_kredit(
+                        period_id=p["period_id"],
+                        tanggal=p["tanggal"],
+                        supplier_nama=p["supplier_nama"],
+                        nama_perlengkapan=p["nama_item"],
+                        qty=p["qty"],
+                        harga_satuan=p["harga_satuan"],
+                        akun_perlengkapan_id=p["akun_tujuan_id"],
+                        akun_utang_id=p["akun_lawan_id"],
+                        keterangan=p["keterangan"],
+                    )
+                elif target == "peralatan" and not is_kredit:
+                    ts.catat_pembelian_peralatan_tunai(
+                        period_id=p["period_id"],
+                        tanggal=p["tanggal"],
+                        supplier_nama=p["supplier_nama"],
+                        nama_peralatan=p["nama_item"],
+                        qty=p["qty"],
+                        harga_satuan=p["harga_satuan"],
+                        akun_peralatan_id=p["akun_tujuan_id"],
+                        akun_kas_id=p["akun_lawan_id"],
+                        keterangan=p["keterangan"],
+                    )
+                else:
+                    ts.catat_pembelian_peralatan_kredit(
+                        period_id=p["period_id"],
+                        tanggal=p["tanggal"],
+                        supplier_nama=p["supplier_nama"],
+                        nama_peralatan=p["nama_item"],
+                        qty=p["qty"],
+                        harga_satuan=p["harga_satuan"],
+                        akun_peralatan_id=p["akun_tujuan_id"],
+                        akun_utang_id=p["akun_lawan_id"],
+                        keterangan=p["keterangan"],
+                    )
+                st.success(f"Pembelian {mode_bayar} {cfg['label'].lower()} **{p['nama_item']}** berhasil dicatat!")
+                _bersihkan_pratinjau()
+                st.cache_data.clear()
+                st.rerun()
+            except Exception as e:
+                st.error(f"Gagal menyimpan: {e}")
+
+
 def _form_pembelian_tunai(period_id: int):
     """Form pembelian barang dagang cabai, perlengkapan, atau peralatan secara tunai."""
     st.subheader("🛒 Beli Tunai")
@@ -588,317 +991,17 @@ def _form_pembelian_tunai(period_id: int):
 
     kategori_pembelian = st.radio(
         "Kategori Pembelian *",
-        [
-            "Barang Dagang (Cabai)",
-            "Perlengkapan (Bambu, Plastik Mulsa, Karung, Keranjang, dll)",
-            "Peralatan (Ember, Cangkul, Sabit, Tangki Semprot, dll)",
-        ],
+        _OPSI_KATEGORI_PEMBELIAN,
         horizontal=True,
         key=f"kat_beli_tunai_{period_id}",
     )
 
-    if kategori_pembelian.startswith("🌶️"):
-        if not items_panen:
-            st.warning("Belum ada item barang dagang cabai. Tambahkan di Master Data > Item.")
-            return
-
-        with st.form("form_beli_tunai"):
-            kol1, kol2 = st.columns(2)
-            with kol1:
-                tanggal = st.date_input("Tanggal", value="today")
-                if suppliers:
-                    supplier_idx = st.selectbox(
-                        "Supplier",
-                        range(len(suppliers)),
-                        format_func=lambda i: suppliers[i]["nama"],
-                    )
-                    supplier_nama = suppliers[supplier_idx]["nama"]
-                else:
-                    supplier_nama = st.text_input("Nama Supplier", placeholder="Nama supplier")
-
-                item_idx = st.selectbox(
-                    "Item *",
-                    range(len(items_panen)),
-                    format_func=lambda i: f"{items_panen[i]['nama']} ({items_panen[i]['satuan']})",
-                )
-
-            with kol2:
-                qty = st.number_input("Kuantitas", min_value=0.1, step=0.1, value=1.0)
-                harga_satuan = st.number_input("Harga Satuan (Rp)", min_value=1000, step=500, value=10000)
-
-                st.caption("Akun otomatis: **1140 - Persediaan Barang Dagang**")
-
-            keterangan = st.text_input("Keterangan", placeholder="(opsional)")
-            total = int(qty * harga_satuan)
-            st.caption(f"**Total: {format_rupiah(total)}**")
-            pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
-
-        if pratinjau_btn:
-            item = items_panen[item_idx]
-            akun_persediaan_id = item.get("account_id")
-            if not akun_persediaan_id:
-                st.error(
-                    "Item belum terhubung ke akun 1140 - Persediaan. "
-                    "Periksa Master Data > Item."
-                )
-                return
-
-            akun_kas_id = _cari_akun_by_kode("1110")
-
-            baris = [
-                {"account_id": akun_persediaan_id, "debit": total, "kredit": 0},
-                {"account_id": akun_kas_id, "debit": 0, "kredit": total},
-            ]
-            st.session_state["pratinjau_baris"] = baris
-            st.session_state["pratinjau_params"] = {
-                "jenis": "beli_tunai",
-                "period_id": period_id,
-                "tanggal": str(tanggal),
-                "supplier_nama": supplier_nama,
-                "item_id": item["id"],
-                "qty": qty,
-                "harga_satuan": harga_satuan,
-                "akun_persediaan_id": akun_persediaan_id,
-                "akun_kas_id": akun_kas_id,
-                "keterangan": keterangan,
-            }
-
-        if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == "beli_tunai":
-            disimpan = _tampilkan_pratinjau(
-                st.session_state["pratinjau_baris"],
-                st.session_state["pratinjau_params"],
-            )
-            if disimpan:
-                try:
-                    p = st.session_state["pratinjau_params"]
-                    ts.catat_pembelian_tunai(
-                        period_id=p["period_id"], tanggal=p["tanggal"],
-                        supplier_nama=p["supplier_nama"], item_id=p["item_id"],
-                        qty=p["qty"], harga_satuan=p["harga_satuan"],
-                        akun_persediaan_id=p["akun_persediaan_id"],
-                        akun_kas_id=p["akun_kas_id"], keterangan=p["keterangan"],
-                    )
-                    st.success("Pembelian barang dagang tunai berhasil dicatat!")
-                    _bersihkan_pratinjau()
-                    st.cache_data.clear()
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan: {e}")
-
-    elif kategori_pembelian.startswith("📦"):
-        # Pembelian Perlengkapan Tunai (Bambu, Plastik Mulsa, Karung, Keranjang, dll)
-        with st.form("form_beli_perlengkapan_tunai"):
-            kol1, kol2 = st.columns(2)
-            with kol1:
-                tanggal = st.date_input("Tanggal", value="today")
-                if suppliers:
-                    supplier_idx = st.selectbox(
-                        "Supplier",
-                        range(len(suppliers)),
-                        format_func=lambda i: suppliers[i]["nama"],
-                        key=f"supp_pt_{period_id}",
-                    )
-                    supplier_nama = suppliers[supplier_idx]["nama"]
-                else:
-                    supplier_nama = st.text_input("Nama Supplier", placeholder="Nama supplier", key=f"supp_txt_pt_{period_id}")
-
-                pilihan_perlengkapan = [
-                    "Bambu",
-                    "Plastik Mulsa",
-                    "Karung",
-                    "Keranjang",
-                    "Lainnya (Ketik Manual)",
-                ]
-                pilih_item_p = st.selectbox("Jenis Perlengkapan *", options=pilihan_perlengkapan, key=f"jenis_pt_{period_id}")
-                if pilih_item_p == "Lainnya (Ketik Manual)":
-                    nama_perlengkapan = st.text_input("Nama Perlengkapan *", placeholder="Contoh: Ajir / Terpal", key=f"manual_pt_{period_id}")
-                else:
-                    nama_perlengkapan = pilih_item_p
-
-            with kol2:
-                kol_qty, kol_satuan = st.columns([1, 1])
-                with kol_qty:
-                    qty = st.number_input("Kuantitas", min_value=0.1, step=0.1, value=1.0, key=f"qty_pt_{period_id}")
-                with kol_satuan:
-                    satuan_p = st.selectbox(
-                        "Satuan",
-                        ["batang", "roll", "karung / lembar", "buah", "ikat", "meter", "kg", "pack"],
-                        key=f"satuan_pt_{period_id}",
-                    )
-                harga_satuan = st.number_input("Harga Satuan (Rp)", min_value=100, step=500, value=10000, key=f"harga_pt_{period_id}")
-                st.caption("Akun otomatis: **1130 - Perlengkapan** (Bukan Persediaan)")
-
-            keterangan = st.text_input("Keterangan", placeholder="(opsional)", key=f"ket_pt_{period_id}")
-            total = int(qty * harga_satuan)
-            st.caption(f"**Total: {format_rupiah(total)}**")
-            pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
-
-        if pratinjau_btn:
-            if not nama_perlengkapan.strip():
-                st.error("Nama perlengkapan wajib diisi.")
-                return
-            akun_perlengkapan_id = _cari_akun_by_kode("1130")
-            if not akun_perlengkapan_id:
-                st.error("Akun 1130 - Perlengkapan tidak ditemukan dalam Bagan Akun.")
-                return
-            akun_kas_id = _cari_akun_by_kode("1110")
-            if not akun_kas_id:
-                st.error("Akun 1110 - Kas tidak ditemukan dalam Bagan Akun.")
-                return
-
-            baris = [
-                {"account_id": akun_perlengkapan_id, "debit": total, "kredit": 0},
-                {"account_id": akun_kas_id, "debit": 0, "kredit": total},
-            ]
-            st.session_state["pratinjau_baris"] = baris
-            label_nama = f"{nama_perlengkapan} ({qty:g} {satuan_p})"
-            st.session_state["pratinjau_params"] = {
-                "jenis": "beli_perlengkapan_tunai",
-                "period_id": period_id,
-                "tanggal": str(tanggal),
-                "supplier_nama": supplier_nama,
-                "nama_perlengkapan": label_nama,
-                "qty": qty,
-                "harga_satuan": harga_satuan,
-                "akun_perlengkapan_id": akun_perlengkapan_id,
-                "akun_kas_id": akun_kas_id,
-                "keterangan": keterangan or f"Beli perlengkapan {label_nama} tunai - {supplier_nama}",
-            }
-
-        if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == "beli_perlengkapan_tunai":
-            disimpan = _tampilkan_pratinjau(
-                st.session_state["pratinjau_baris"],
-                st.session_state["pratinjau_params"],
-            )
-            if disimpan:
-                try:
-                    p = st.session_state["pratinjau_params"]
-                    ts.catat_pembelian_perlengkapan_tunai(
-                        period_id=p["period_id"],
-                        tanggal=p["tanggal"],
-                        supplier_nama=p["supplier_nama"],
-                        nama_perlengkapan=p["nama_perlengkapan"],
-                        qty=p["qty"],
-                        harga_satuan=p["harga_satuan"],
-                        akun_perlengkapan_id=p["akun_perlengkapan_id"],
-                        akun_kas_id=p["akun_kas_id"],
-                        keterangan=p["keterangan"],
-                    )
-                    st.success(f"Pembelian perlengkapan **{p['nama_perlengkapan']}** tunai berhasil dicatat!")
-                    _bersihkan_pratinjau()
-                    st.cache_data.clear()
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan: {e}")
-
+    if kategori_pembelian == _KAT_BARANG_DAGANG:
+        _form_beli_barang_dagang(period_id, "tunai", suppliers, items_panen)
+    elif kategori_pembelian == _KAT_PERLENGKAPAN:
+        _form_beli_perlengkapan_peralatan(period_id, "tunai", "perlengkapan", suppliers)
     else:
-        # Pembelian Peralatan Tunai (Ember, Cangkul, Sabit, Tangki Semprot, Timbangan, Pompa Air, Selang Air, dll)
-        with st.form("form_beli_peralatan_tunai"):
-            kol1, kol2 = st.columns(2)
-            with kol1:
-                tanggal = st.date_input("Tanggal", value="today")
-                if suppliers:
-                    supplier_idx = st.selectbox(
-                        "Supplier",
-                        range(len(suppliers)),
-                        format_func=lambda i: suppliers[i]["nama"],
-                        key=f"supp_alat_t_{period_id}",
-                    )
-                    supplier_nama = suppliers[supplier_idx]["nama"]
-                else:
-                    supplier_nama = st.text_input("Nama Supplier", placeholder="Nama supplier / toko", key=f"supp_txt_alat_t_{period_id}")
-
-                pilihan_peralatan = [
-                    "Ember",
-                    "Cangkul",
-                    "Sabit",
-                    "Tangki Semprot",
-                    "Timbangan",
-                    "Pompa Air",
-                    "Selang Air",
-                    "Lainnya (Ketik Manual)",
-                ]
-                pilih_item_alat = st.selectbox("Jenis Peralatan *", options=pilihan_peralatan, key=f"jenis_alat_t_{period_id}")
-                if pilih_item_alat == "Lainnya (Ketik Manual)":
-                    nama_peralatan = st.text_input("Nama Peralatan *", placeholder="Contoh: Gembor / Terpal", key=f"manual_alat_t_{period_id}")
-                else:
-                    nama_peralatan = pilih_item_alat
-
-            with kol2:
-                kol_qty, kol_satuan = st.columns([1, 1])
-                with kol_qty:
-                    qty = st.number_input("Kuantitas", min_value=1.0, step=1.0, value=1.0, key=f"qty_alat_t_{period_id}")
-                with kol_satuan:
-                    satuan_alat = st.selectbox(
-                        "Satuan",
-                        ["unit", "buah", "set", "meter", "roll", "paket"],
-                        key=f"satuan_alat_t_{period_id}",
-                    )
-                harga_satuan = st.number_input("Harga Satuan (Rp)", min_value=1000, step=5000, value=50000, key=f"harga_alat_t_{period_id}")
-                st.caption("Akun otomatis: **1250 - Peralatan** (Aset Tetap)")
-
-            keterangan = st.text_input("Keterangan", placeholder="(opsional)", key=f"ket_alat_t_{period_id}")
-            total = int(qty * harga_satuan)
-            st.caption(f"**Total: {format_rupiah(total)}**")
-            pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
-
-        if pratinjau_btn:
-            if not nama_peralatan.strip():
-                st.error("Nama peralatan wajib diisi.")
-                return
-            akun_peralatan_id = _cari_akun_peralatan()
-            if not akun_peralatan_id:
-                st.error("Akun 1250 - Peralatan tidak ditemukan dalam Bagan Akun.")
-                return
-            akun_kas_id = _cari_akun_by_kode("1110")
-            if not akun_kas_id:
-                st.error("Akun 1110 - Kas tidak ditemukan dalam Bagan Akun.")
-                return
-
-            baris = [
-                {"account_id": akun_peralatan_id, "debit": total, "kredit": 0},
-                {"account_id": akun_kas_id, "debit": 0, "kredit": total},
-            ]
-            st.session_state["pratinjau_baris"] = baris
-            label_nama = f"{nama_peralatan} ({qty:g} {satuan_alat})"
-            st.session_state["pratinjau_params"] = {
-                "jenis": "beli_peralatan_tunai",
-                "period_id": period_id,
-                "tanggal": str(tanggal),
-                "supplier_nama": supplier_nama,
-                "nama_peralatan": label_nama,
-                "qty": qty,
-                "harga_satuan": harga_satuan,
-                "akun_peralatan_id": akun_peralatan_id,
-                "akun_kas_id": akun_kas_id,
-                "keterangan": keterangan or f"Beli peralatan {label_nama} tunai - {supplier_nama}",
-            }
-
-        if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == "beli_peralatan_tunai":
-            disimpan = _tampilkan_pratinjau(
-                st.session_state["pratinjau_baris"],
-                st.session_state["pratinjau_params"],
-            )
-            if disimpan:
-                try:
-                    p = st.session_state["pratinjau_params"]
-                    ts.catat_pembelian_peralatan_tunai(
-                        period_id=p["period_id"],
-                        tanggal=p["tanggal"],
-                        supplier_nama=p["supplier_nama"],
-                        nama_peralatan=p["nama_peralatan"],
-                        qty=p["qty"],
-                        harga_satuan=p["harga_satuan"],
-                        akun_peralatan_id=p["akun_peralatan_id"],
-                        akun_kas_id=p["akun_kas_id"],
-                        keterangan=p["keterangan"],
-                    )
-                    st.success(f"Pembelian peralatan **{p['nama_peralatan']}** tunai berhasil dicatat!")
-                    _bersihkan_pratinjau()
-                    st.cache_data.clear()
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan: {e}")
+        _form_beli_perlengkapan_peralatan(period_id, "tunai", "peralatan", suppliers)
 
 
 # ================================================================
@@ -914,322 +1017,17 @@ def _form_pembelian_kredit(period_id: int):
 
     kategori_pembelian = st.radio(
         "Kategori Pembelian *",
-        [
-            "Barang Dagang (Cabai)",
-            "Perlengkapan (Bambu, Plastik Mulsa, Karung, Keranjang, dll)",
-            "Peralatan (Ember, Cangkul, Sabit, Tangki Semprot, dll)",
-        ],
+        _OPSI_KATEGORI_PEMBELIAN,
         horizontal=True,
         key=f"kat_beli_kredit_{period_id}",
     )
 
-    if kategori_pembelian.startswith("🌶️"):
-        if not items_panen:
-            st.warning("Belum ada item barang dagang cabai.")
-            return
-
-        with st.form("form_beli_kredit"):
-            kol1, kol2 = st.columns(2)
-            with kol1:
-                tanggal = st.date_input("Tanggal", value="today")
-                if suppliers:
-                    supplier_idx = st.selectbox(
-                        "Supplier *",
-                        range(len(suppliers)),
-                        format_func=lambda i: suppliers[i]["nama"],
-                    )
-                    supplier_nama = suppliers[supplier_idx]["nama"]
-                else:
-                    supplier_nama = st.text_input("Nama Supplier *")
-
-                item_idx = st.selectbox(
-                    "Item *",
-                    range(len(items_panen)),
-                    format_func=lambda i: f"{items_panen[i]['nama']} ({items_panen[i]['satuan']})",
-                )
-            with kol2:
-                qty = st.number_input("Kuantitas", min_value=0.1, step=0.1, value=1.0)
-                harga_satuan = st.number_input("Harga Satuan (Rp)", min_value=1000, step=500, value=10000)
-
-                st.caption("Akun otomatis: **1140 - Persediaan Barang Dagang**")
-
-            keterangan = st.text_input("Keterangan", placeholder="(opsional)")
-            total = int(qty * harga_satuan)
-            st.caption(f"**Total: {format_rupiah(total)}**")
-            pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
-
-        if pratinjau_btn:
-            item = items_panen[item_idx]
-            akun_persediaan_id = item.get("account_id")
-            if not akun_persediaan_id:
-                st.error(
-                    "Item belum terhubung ke akun 1140 - Persediaan. "
-                    "Periksa Master Data > Item."
-                )
-                return
-
-            akun_utang_id = _cari_akun_by_kode("2110")
-
-            baris = [
-                {"account_id": akun_persediaan_id, "debit": total, "kredit": 0},
-                {"account_id": akun_utang_id, "debit": 0, "kredit": total},
-            ]
-            st.session_state["pratinjau_baris"] = baris
-            st.session_state["pratinjau_params"] = {
-                "jenis": "beli_kredit",
-                "period_id": period_id,
-                "tanggal": str(tanggal),
-                "supplier_nama": supplier_nama,
-                "item_id": item["id"],
-                "qty": qty,
-                "harga_satuan": harga_satuan,
-                "akun_persediaan_id": akun_persediaan_id,
-                "akun_utang_id": akun_utang_id,
-                "keterangan": keterangan,
-            }
-
-        if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == "beli_kredit":
-            disimpan = _tampilkan_pratinjau(
-                st.session_state["pratinjau_baris"],
-                st.session_state["pratinjau_params"],
-            )
-            if disimpan:
-                try:
-                    p = st.session_state["pratinjau_params"]
-                    ts.catat_pembelian_kredit(
-                        period_id=p["period_id"], tanggal=p["tanggal"],
-                        supplier_nama=p["supplier_nama"], item_id=p["item_id"],
-                        qty=p["qty"], harga_satuan=p["harga_satuan"],
-                        akun_persediaan_id=p["akun_persediaan_id"],
-                        akun_utang_id=p["akun_utang_id"], keterangan=p["keterangan"],
-                    )
-                    st.success("Pembelian barang dagang kredit berhasil dicatat!")
-                    _bersihkan_pratinjau()
-                    st.cache_data.clear()
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan: {e}")
-
-    elif kategori_pembelian.startswith("📦"):
-        # Pembelian Perlengkapan Kredit (Bambu, Plastik Mulsa, Karung, Keranjang, dll)
-        with st.form("form_beli_perlengkapan_kredit"):
-            kol1, kol2 = st.columns(2)
-            with kol1:
-                tanggal = st.date_input("Tanggal", value="today")
-                if suppliers:
-                    supplier_idx = st.selectbox(
-                        "Supplier *",
-                        range(len(suppliers)),
-                        format_func=lambda i: suppliers[i]["nama"],
-                        key=f"supp_pk_{period_id}",
-                    )
-                    supplier_nama = suppliers[supplier_idx]["nama"]
-                else:
-                    supplier_nama = st.text_input("Nama Supplier *", key=f"supp_txt_pk_{period_id}")
-
-                pilihan_perlengkapan = [
-                    "Bambu",
-                    "Plastik Mulsa",
-                    "Karung",
-                    "Keranjang",
-                    "Lainnya (Ketik Manual)",
-                ]
-                pilih_item_p = st.selectbox("Jenis Perlengkapan *", options=pilihan_perlengkapan, key=f"jenis_pk_{period_id}")
-                if pilih_item_p == "Lainnya (Ketik Manual)":
-                    nama_perlengkapan = st.text_input("Nama Perlengkapan *", placeholder="Contoh: Ajir / Terpal", key=f"manual_pk_{period_id}")
-                else:
-                    nama_perlengkapan = pilih_item_p
-
-            with kol2:
-                kol_qty, kol_satuan = st.columns([1, 1])
-                with kol_qty:
-                    qty = st.number_input("Kuantitas", min_value=0.1, step=0.1, value=1.0, key=f"qty_pk_{period_id}")
-                with kol_satuan:
-                    satuan_p = st.selectbox(
-                        "Satuan",
-                        ["batang", "roll", "karung / lembar", "buah", "ikat", "meter", "kg", "pack"],
-                        key=f"satuan_pk_{period_id}",
-                    )
-                harga_satuan = st.number_input("Harga Satuan (Rp)", min_value=100, step=500, value=10000, key=f"harga_pk_{period_id}")
-                st.caption("Akun otomatis: **1130 - Perlengkapan** (Bukan Persediaan)")
-
-            keterangan = st.text_input("Keterangan", placeholder="(opsional)", key=f"ket_pk_{period_id}")
-            total = int(qty * harga_satuan)
-            st.caption(f"**Total: {format_rupiah(total)}** | Jatuh tempo standar 30 hari")
-            pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
-
-        if pratinjau_btn:
-            if not supplier_nama:
-                st.error("Nama supplier wajib diisi.")
-                return
-            if not nama_perlengkapan.strip():
-                st.error("Nama perlengkapan wajib diisi.")
-                return
-            akun_perlengkapan_id = _cari_akun_by_kode("1130")
-            if not akun_perlengkapan_id:
-                st.error("Akun 1130 - Perlengkapan tidak ditemukan dalam Bagan Akun.")
-                return
-            akun_utang_id = _cari_akun_by_kode("2110")
-            if not akun_utang_id:
-                st.error("Akun 2110 - Utang Usaha tidak ditemukan dalam Bagan Akun.")
-                return
-
-            baris = [
-                {"account_id": akun_perlengkapan_id, "debit": total, "kredit": 0},
-                {"account_id": akun_utang_id, "debit": 0, "kredit": total},
-            ]
-            st.session_state["pratinjau_baris"] = baris
-            label_nama = f"{nama_perlengkapan} ({qty:g} {satuan_p})"
-            st.session_state["pratinjau_params"] = {
-                "jenis": "beli_perlengkapan_kredit",
-                "period_id": period_id,
-                "tanggal": str(tanggal),
-                "supplier_nama": supplier_nama,
-                "nama_perlengkapan": label_nama,
-                "qty": qty,
-                "harga_satuan": harga_satuan,
-                "akun_perlengkapan_id": akun_perlengkapan_id,
-                "akun_utang_id": akun_utang_id,
-                "keterangan": keterangan or f"Beli kredit perlengkapan {label_nama} dari {supplier_nama}",
-            }
-
-        if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == "beli_perlengkapan_kredit":
-            disimpan = _tampilkan_pratinjau(
-                st.session_state["pratinjau_baris"],
-                st.session_state["pratinjau_params"],
-            )
-            if disimpan:
-                try:
-                    p = st.session_state["pratinjau_params"]
-                    ts.catat_pembelian_perlengkapan_kredit(
-                        period_id=p["period_id"],
-                        tanggal=p["tanggal"],
-                        supplier_nama=p["supplier_nama"],
-                        nama_perlengkapan=p["nama_perlengkapan"],
-                        qty=p["qty"],
-                        harga_satuan=p["harga_satuan"],
-                        akun_perlengkapan_id=p["akun_perlengkapan_id"],
-                        akun_utang_id=p["akun_utang_id"],
-                        keterangan=p["keterangan"],
-                    )
-                    st.success(f"Pembelian kredit perlengkapan **{p['nama_perlengkapan']}** berhasil dicatat!")
-                    _bersihkan_pratinjau()
-                    st.cache_data.clear()
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan: {e}")
-
+    if kategori_pembelian == _KAT_BARANG_DAGANG:
+        _form_beli_barang_dagang(period_id, "kredit", suppliers, items_panen)
+    elif kategori_pembelian == _KAT_PERLENGKAPAN:
+        _form_beli_perlengkapan_peralatan(period_id, "kredit", "perlengkapan", suppliers)
     else:
-        # Pembelian Peralatan Kredit (Ember, Cangkul, Sabit, Tangki Semprot, Timbangan, Pompa Air, Selang Air, dll)
-        with st.form("form_beli_peralatan_kredit"):
-            kol1, kol2 = st.columns(2)
-            with kol1:
-                tanggal = st.date_input("Tanggal", value="today")
-                if suppliers:
-                    supplier_idx = st.selectbox(
-                        "Supplier *",
-                        range(len(suppliers)),
-                        format_func=lambda i: suppliers[i]["nama"],
-                        key=f"supp_alat_k_{period_id}",
-                    )
-                    supplier_nama = suppliers[supplier_idx]["nama"]
-                else:
-                    supplier_nama = st.text_input("Nama Supplier *", key=f"supp_txt_alat_k_{period_id}")
-
-                pilihan_peralatan = [
-                    "Ember",
-                    "Cangkul",
-                    "Sabit",
-                    "Tangki Semprot",
-                    "Timbangan",
-                    "Pompa Air",
-                    "Selang Air",
-                    "Lainnya (Ketik Manual)",
-                ]
-                pilih_item_alat = st.selectbox("Jenis Peralatan *", options=pilihan_peralatan, key=f"jenis_alat_k_{period_id}")
-                if pilih_item_alat == "Lainnya (Ketik Manual)":
-                    nama_peralatan = st.text_input("Nama Peralatan *", placeholder="Contoh: Gembor / Terpal", key=f"manual_alat_k_{period_id}")
-                else:
-                    nama_peralatan = pilih_item_alat
-
-            with kol2:
-                kol_qty, kol_satuan = st.columns([1, 1])
-                with kol_qty:
-                    qty = st.number_input("Kuantitas", min_value=1.0, step=1.0, value=1.0, key=f"qty_alat_k_{period_id}")
-                with kol_satuan:
-                    satuan_alat = st.selectbox(
-                        "Satuan",
-                        ["unit", "buah", "set", "meter", "roll", "paket"],
-                        key=f"satuan_alat_k_{period_id}",
-                    )
-                harga_satuan = st.number_input("Harga Satuan (Rp)", min_value=1000, step=5000, value=50000, key=f"harga_alat_k_{period_id}")
-                st.caption("Akun otomatis: **1250 - Peralatan** (Aset Tetap)")
-
-            keterangan = st.text_input("Keterangan", placeholder="(opsional)", key=f"ket_alat_k_{period_id}")
-            total = int(qty * harga_satuan)
-            st.caption(f"**Total: {format_rupiah(total)}** | Jatuh tempo standar 30 hari")
-            pratinjau_btn = st.form_submit_button("Pratinjau Jurnal", type="primary")
-
-        if pratinjau_btn:
-            if not supplier_nama:
-                st.error("Nama supplier wajib diisi.")
-                return
-            if not nama_peralatan.strip():
-                st.error("Nama peralatan wajib diisi.")
-                return
-            akun_peralatan_id = _cari_akun_peralatan()
-            if not akun_peralatan_id:
-                st.error("Akun 1250 - Peralatan tidak ditemukan dalam Bagan Akun.")
-                return
-            akun_utang_id = _cari_akun_by_kode("2110")
-            if not akun_utang_id:
-                st.error("Akun 2110 - Utang Usaha tidak ditemukan dalam Bagan Akun.")
-                return
-
-            baris = [
-                {"account_id": akun_peralatan_id, "debit": total, "kredit": 0},
-                {"account_id": akun_utang_id, "debit": 0, "kredit": total},
-            ]
-            st.session_state["pratinjau_baris"] = baris
-            label_nama = f"{nama_peralatan} ({qty:g} {satuan_alat})"
-            st.session_state["pratinjau_params"] = {
-                "jenis": "beli_peralatan_kredit",
-                "period_id": period_id,
-                "tanggal": str(tanggal),
-                "supplier_nama": supplier_nama,
-                "nama_peralatan": label_nama,
-                "qty": qty,
-                "harga_satuan": harga_satuan,
-                "akun_peralatan_id": akun_peralatan_id,
-                "akun_utang_id": akun_utang_id,
-                "keterangan": keterangan or f"Beli kredit peralatan {label_nama} dari {supplier_nama}",
-            }
-
-        if "pratinjau_baris" in st.session_state and st.session_state.get("pratinjau_params", {}).get("jenis") == "beli_peralatan_kredit":
-            disimpan = _tampilkan_pratinjau(
-                st.session_state["pratinjau_baris"],
-                st.session_state["pratinjau_params"],
-            )
-            if disimpan:
-                try:
-                    p = st.session_state["pratinjau_params"]
-                    ts.catat_pembelian_peralatan_kredit(
-                        period_id=p["period_id"],
-                        tanggal=p["tanggal"],
-                        supplier_nama=p["supplier_nama"],
-                        nama_peralatan=p["nama_peralatan"],
-                        qty=p["qty"],
-                        harga_satuan=p["harga_satuan"],
-                        akun_peralatan_id=p["akun_peralatan_id"],
-                        akun_utang_id=p["akun_utang_id"],
-                        keterangan=p["keterangan"],
-                    )
-                    st.success(f"Pembelian kredit peralatan **{p['nama_peralatan']}** berhasil dicatat!")
-                    _bersihkan_pratinjau()
-                    st.cache_data.clear()
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan: {e}")
+        _form_beli_perlengkapan_peralatan(period_id, "kredit", "peralatan", suppliers)
 
 
 # ================================================================
