@@ -242,6 +242,30 @@ class TestJurnalPembelian:
             df = ambil_jurnal_pembelian()
         assert df["persediaan_d"].sum() == df["utang_k"].sum()
 
+    def test_pembelian_perlengkapan_dan_peralatan_seimbang(self, db_jurnal):
+        """Pembelian kredit perlengkapan (113x) dan peralatan (1250) harus masuk kolom debit dan seimbang."""
+        db_jurnal.executescript("""
+            INSERT INTO accounts (id, kode_akun, nama_akun, kategori, saldo_normal) VALUES
+                (10, '1130', 'Perlengkapan', 'Aset', 'Debit'),
+                (11, '1131', 'Perlengkapan Panen', 'Aset', 'Debit'),
+                (12, '1250', 'Peralatan Pertanian', 'Aset', 'Debit');
+
+            INSERT INTO journal_entries (id, period_id, tanggal, no_bukti, journal_type, keterangan, pihak_terkait) VALUES
+                (20, 1, '2026-10-21', 'PB-OKT26-002', 'pembelian', 'Beli kredit perlengkapan', 'Toko A'),
+                (21, 1, '2026-10-22', 'PB-OKT26-003', 'pembelian', 'Beli kredit perlengkapan panen', 'Toko A'),
+                (22, 1, '2026-10-23', 'PB-OKT26-004', 'pembelian', 'Beli kredit peralatan', 'Toko B');
+
+            INSERT INTO journal_lines (journal_entry_id, account_id, debit, kredit) VALUES
+                (20, 10, 150000, 0), (20, 4, 0, 150000),
+                (21, 11, 250000, 0), (21, 4, 0, 250000),
+                (22, 12, 400000, 0), (22, 4, 0, 400000);
+        """)
+        with patch("services.special_journal_service.get_connection", return_value=db_jurnal):
+            df = ambil_jurnal_pembelian()
+        assert len(df) == 4
+        assert int(df["persediaan_d"].sum()) == 1_000_000
+        assert int(df["utang_k"].sum()) == 1_000_000
+
 
 # ================================================================
 # TEST: CASH RECEIPT JOURNAL
